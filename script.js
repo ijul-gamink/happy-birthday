@@ -669,6 +669,7 @@ function openLetterModal() {
 
   setTimeout(() => {
     letterModal.classList.remove('hidden');
+    letterModal.setAttribute('aria-hidden', 'false');
     unfoldingLetterSheet.classList.remove('folding-out');
     document.body.classList.add('modal-scroll-locked');
 
@@ -684,6 +685,7 @@ function closeLetterModal() {
 
   setTimeout(() => {
     letterModal.classList.add('hidden');
+    letterModal.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('modal-scroll-locked');
     if (envelopeFlap) envelopeFlap.style.transform = '';
   }, 380);
@@ -978,6 +980,7 @@ function openGiftBoxModal() {
   setTimeout(() => {
     if (giftCardsModal) {
       giftCardsModal.classList.remove('hidden');
+      giftCardsModal.setAttribute('aria-hidden', 'false');
       if (giftCardsScrollable) giftCardsScrollable.classList.remove('folding-out');
       document.body.classList.add('modal-scroll-locked');
     }
@@ -989,7 +992,10 @@ function closeGiftBoxModal() {
   if (giftCardsScrollable) giftCardsScrollable.classList.add('folding-out');
 
   setTimeout(() => {
-    if (giftCardsModal) giftCardsModal.classList.add('hidden');
+    if (giftCardsModal) {
+      giftCardsModal.classList.add('hidden');
+      giftCardsModal.setAttribute('aria-hidden', 'true');
+    }
     document.body.classList.remove('modal-scroll-locked');
     // Tutup kado kembali menutup rapat
     if (giftTopdownIsometric) giftTopdownIsometric.classList.remove('opened');

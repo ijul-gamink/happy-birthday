@@ -1917,11 +1917,11 @@ body.modal-scroll-locked {
 
 /* Mode Melebar ke Kanan */
 .liquid-player.expanded {
-  width: 380px;
-  max-width: calc(100vw - 48px);
-  height: 82px;
-  border-radius: 41px;
-  padding: 10px 16px;
+  width: 388px;
+  max-width: calc(100vw - 32px);
+  height: 88px;
+  border-radius: 44px;
+  padding: 12px 18px;
   cursor: default;
 }
 
