@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Happy Birthday! ✨🎂</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600;700&family=Mali:wght@400;600;700&family=Pacifico&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Firebase SDK (Compat v10 for Realtime Database / Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    // Cek status unlock dan tema langsung saat head dimuat agar tidak kedip (zero flicker)
+    (function() {
+      if (localStorage.getItem('bday_unlocked') === 'true') {
+        document.documentElement.classList.add('is-unlocked');
+      }
+      const savedTheme = localStorage.getItem('bday_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+  </script>
+</head>
+<body>
+  <!-- Canvas Confetti & Sparkles -->
+  <canvas id="confetti-canvas"></canvas>
+  <canvas id="sparkle-canvas"></canvas>
+
+  <!-- Floating Cute Background Elements -->
+  <div class="bg-decorations" aria-hidden="true">
+    <div class="cloud cloud-1">☁️</div>
+    <div class="cloud cloud-2">☁️</div>
+    <div class="cloud cloud-3">☁️</div>
+    <div class="floating-star star-1">⭐</div>
+    <div class="floating-star star-2">✨</div>
+    <div class="floating-star star-3">💖</div>
+    <div class="floating-star star-4">🌸</div>
+    <div class="floating-star star-5">🧁</div>
+  </div>
+
+  <!-- Music & Audio Controls Floating Pill -->
+  <div class="floating-controls">
+    <button id="btn-theme" class="control-btn" title="Ganti Tema Warna (Hitam Abu / Pastel)">
+      <span class="icon">🖤</span>
+      <span class="btn-label">Hitam Abu</span>
+    </button>
+    <button id="btn-music" class="control-btn" title="Nyalakan / Matikan Musik Box">
+      <span class="icon">🎵</span>
+      <span class="btn-label">BGM On</span>
+    </button>
+    <button id="btn-confetti" class="control-btn" title="Hujan Confetti!">
+      <span class="icon">🎉</span>
+    </button>
+  </div>
+
+  <!-- BALLOON TRANSITION OVERLAY -->
+  <div id="balloon-transition-overlay" class="balloon-transition-overlay hidden"></div>
+
+  <!-- OVERLAY / PASSCODE SCREEN (Sandi: 28112007) -->
+  <div id="passcode-modal" class="modal-overlay active">
+    <div class="passcode-box">
+      <div class="stamp">🎀 SECRET LOCK</div>
+      <div class="lock-mascot">
+        <div class="mascot-heart-lock" id="lock-icon-container">
+          <span class="lock-icon" id="main-lock-icon">🔒</span>
+          <span class="party-hat">🎉</span>
+        </div>
+      </div>
+      <h2 class="passcode-title">Ada Paket Spesial Hari Ini! 🎁</h2>
+      <p class="passcode-subtitle">
+        Kotak rahasia ini terkunci rapat! Coba tebak 8 digit sandi rahasia untuk membuka kejutannya... 💖
+      </p>
+
+      <!-- PIN Input & Indicator Dots -->
+      <div class="pin-display-container" id="pin-display-container">
+        <div class="pin-dots" id="pin-dots">
+          <span class="pin-dot" data-i="0"></span>
+          <span class="pin-dot" data-i="1"></span>
+          <span class="pin-dot" data-i="2"></span>
+          <span class="pin-dot" data-i="3"></span>
+          <span class="pin-dot" data-i="4"></span>
+          <span class="pin-dot" data-i="5"></span>
+          <span class="pin-dot" data-i="6"></span>
+          <span class="pin-dot" data-i="7"></span>
+        </div>
+        <input type="tel" id="passcode-hidden-input" maxlength="8" autocomplete="off" placeholder="Ketik di sini..." readonly>
+      </div>
+
+      <div id="passcode-error" class="passcode-error hidden">
+        🥺 Oops! Sandi salah, coba tebak lagi yaa cantik!
+      </div>
+
+      <!-- Cute Interactive Numpad -->
+      <div class="cute-numpad" id="numpad">
+        <button type="button" class="numpad-btn" data-key="1">1</button>
+        <button type="button" class="numpad-btn" data-key="2">2</button>
+        <button type="button" class="numpad-btn" data-key="3">3</button>
+        <button type="button" class="numpad-btn" data-key="4">4</button>
+        <button type="button" class="numpad-btn" data-key="5">5</button>
+        <button type="button" class="numpad-btn" data-key="6">6</button>
+        <button type="button" class="numpad-btn" data-key="7">7</button>
+        <button type="button" class="numpad-btn" data-key="8">8</button>
+        <button type="button" class="numpad-btn" data-key="9">9</button>
+        <button type="button" class="numpad-btn numpad-action" data-key="clear" title="Hapus Semua">✕</button>
+        <button type="button" class="numpad-btn" data-key="0">0</button>
+        <button type="button" class="numpad-btn numpad-action" data-key="backspace" title="Hapus Satu">⌫</button>
+      </div>
+
+      <button id="btn-unlock" class="cute-btn pulse-glow">
+        <span>Buka Kotak Kejutan 🔓✨</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <div class="main-wrapper">
+
+    <!-- HERO SECTION -->
+    <!-- ========================================================
+         [1] EDIT NAMA & USIA DI SINI:
+         - Ubah "Bidadari Manis" dengan nama temanmu
+         - Ubah angka usia "18" sesuai usianya
+         ======================================================== -->
+    <header class="hero-section">
+      <div class="badge-tag">🎈 Hari Spesial 🎈</div>
+      <h1 class="main-title">
+        Selamat Ulang Tahun, <br>
+        <span class="name-highlight recipient-name">Sena</span> <span class="heart-beat"></span>
+      </h1>
+      <p class="hero-desc">
+        Semoga harimu penuh keajaiban, selalu bahagia, dan semua impianmu terkabul satu per satu! 🍰✨
+      </p>
+
+      <div class="age-pill">
+        <span>Officially</span>
+        <div class="slot-machine-wrapper" id="age-slot-wrapper" title="Klik untuk putar lotre angka lagi!">
+          <div class="slot-machine-window">
+            <span class="slot-number" id="slot-number">19</span>
+          </div>
+          
+        </div>
+        <span>Tahun Lebih</span>
+        <div class="compliment-flipper-container">
+          <span class="compliment-word slide-in" id="live-compliment">Menawan ✨</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: INTERACTIVE BIRTHDAY CAKE -->
+    <section class="card-section cake-section">
+      <div class="section-header">
+        <span class="section-emoji">🎂</span>
+        <h2 class="section-title">Tiup Lilin & Make a Wish!</h2>
+        <p class="section-sub">Pejamkan mata, sebutkan harapan terbesarmu, lalu tiup lilinnya ya! 🕯️</p>
+      </div>
+
+      <div class="cake-container">
+        <div class="birthday-cake" id="cake">
+          <!-- Lilin & Api -->
+          <div class="candles-wrapper">
+            <div class="candle candle-1">
+              <div class="flame" id="flame-1"></div>
+              <div class="wick"></div>
+              <div class="candle-body"></div>
+            </div>
+            <div class="candle candle-2">
+              <div class="flame" id="flame-2"></div>
+              <div class="wick"></div>
+              <div class="candle-body"></div>
+            </div>
+            <div class="candle candle-3">
+              <div class="flame" id="flame-3"></div>
+              <div class="wick"></div>
+              <div class="candle-body"></div>
+            </div>
+          </div>
+
+          <!-- Layer Kue -->
+          <div class="cake-top">
+            <div class="icing-drips">
+              <span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="toppings">🍓 🍒 🍓</div>
+          </div>
+          <div class="cake-middle">
+            <div class="middle-cream"></div>
+          </div>
+          <div class="cake-bottom">
+            <div class="cake-plate"></div>
+          </div>
+        </div>
+
+        <div class="wish-status" id="wish-status">
+          <p class="status-text">🔥 Lilin sedang menyala terang...</p>
+        </div>
+
+        <div class="cake-buttons">
+          <button id="btn-blow-candle" class="cute-btn btn-candle">
+            <span>💨 Tiup Lilin Sekarang!</span>
+          </button>
+          <button id="btn-relight" class="cute-btn btn-secondary hidden">
+            <span>🔥 Nyalakan Lilin Lagi</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: SURAT UCAPAN (AMPLOP INTERAKTIF & LIPATAN KERTAS) -->
+    <section class="card-section letter-envelope-section" id="section-letter">
+      <div class="section-header">
+        <span class="section-emoji">💌</span>
+        <h2 class="section-title">Surat Ucapan</h2>
+        <p class="section-sub">Ada sepucuk surat tertutup untukmu. Sentuh amplop untuk membuka lipatan suratnya!</p>
+      </div>
+
+      <div class="envelope-area">
+        <div class="envelope-interactive" id="envelope-box" role="button" tabindex="0" title="Klik untuk membuka lipatan surat">
+          <div class="envelope-back"></div>
+          <div class="envelope-letter-peek" id="envelope-peek">
+            <span class="peek-line"></span>
+            <span class="peek-line short"></span>
+          </div>
+          <div class="envelope-pocket"></div>
+          <div class="envelope-flap" id="envelope-flap">
+            <div class="envelope-seal">💌</div>
+          </div>
+        </div>
+        <p class="envelope-instruction">✨ Klik amplop di atas untuk membaca isi surat ✨</p>
+      </div>
+
+      <!-- MODAL SURAT DENGAN ANIMASI MEMBUKA & MELIPAT KERTAS -->
+      <div id="letter-modal" class="letter-modal-backdrop hidden" aria-hidden="true">
+        <div class="letter-modal-dialog">
+          <button id="btn-close-letter" class="modal-close-icon" title="Tutup & Lipat Kembali">✕</button>
+
+          <div class="unfolding-letter-sheet" id="unfolding-letter-sheet">
+            <div class="letter-paper-scrollable">
+              <div class="letter-inner-head">
+                <span class="letter-vintage-stamp">🎀 SPECIAL LETTER</span>
+                <span class="letter-vintage-date">28 November ✨</span>
+              </div>
+
+              <!-- ========================================================
+                   [EDIT TEKS SURAT UCAPAN DI SINI]
+                   Silakan ubah teks paragraf dan salam di bawah ini:
+                   ======================================================== -->
+              <div class="letter-salutation">
+                Dear <strong class="recipient-name">Sahabat Tersayang</strong>, 💐
+              </div>
+
+              <div class="letter-text-body">
+                <p>
+                  Selamat ulang tahun ya! Terima kasih banyak sudah lahir ke dunia dan menjadi sosok yang begitu luar biasa, baik hati, dan senantiasa membawa kehangatan serta keceriaan bagi siapa pun di sekitarmu.
+                </p>
+                <p>
+                  Di lembaran usiamu yang baru ini, aku mendoakan semoga setiap impian dan cita-cita yang kamu simpan dalam hati bisa terwujud satu per satu dengan indah. Semoga setiap langkah kakimu senantiasa dipenuhi kelancaran, rezeki yang berkah, kesehatan yang prima, dan ketenangan jiwa.
+                </p>
+                <p>
+                  Tetaplah percaya pada kemampuan dirimu sendiri. Kamu itu hebat, berharga, dan jauh lebih kuat daripada yang kamu bayangkan! Ketika hari terasa berat, jangan pernah sungkan untuk beristirahat dan membagi ceritamu.
+                </p>
+                <p>
+                  Semoga hari ulang tahunmu ini dipenuhi senyuman manis dan momen-momen menyenangkan yang tak terlupakan! 🎂💖✨
+                </p>
+              </div>
+
+              <div class="letter-signature-block">
+                <p class="sign-intro">Peluk hangat & doa terbaik,</p>
+                <strong class="sign-name">Sahabat Terbaikmu ✨</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: PECAHKAN BALON HARAPAN! (WISH TERHUBUNG KE FIREBASE DATABASE) -->
+    <section class="card-section game-section" id="section-balloons">
+      <div class="section-header">
+        <span class="section-emoji">🎈</span>
+        <h2 class="section-title">Pecahkan Balon Harapan!</h2>
+        <p class="section-sub">Tuliskan harapanmu terlebih dahulu, terbangkan balonnya ke langit, lalu pecahkan untuk membaca doanya!</p>
+      </div>
+
+      <!-- FORM PENGISIAN WISH SEBELUM BALON MUNCUL -->
+      <div class="wish-creator-box">
+        <div class="wish-form-wrapper">
+          <div class="wish-input-row">
+            <input type="text" id="wish-sender-input" class="wish-input-field" placeholder="Nama / Pengirim (opsional)" maxlength="30">
+          </div>
+          <div class="wish-input-row">
+            <textarea id="wish-message-input" class="wish-textarea-field" placeholder="Tuliskan harapan, impian, atau doa manismu di sini..." rows="3" maxlength="220"></textarea>
+          </div>
+          <button id="btn-submit-wish" class="cute-btn wish-submit-btn">
+            <span>🎈 Terbangkan Balon Harapan! ✨</span>
+          </button>
+        </div>
+        <div class="wish-db-indicator" id="wish-db-indicator">
+          <span class="db-dot"></span>
+          <span id="wish-db-text">Database Firebase: Siap Menyimpan Harapan</span>
+        </div>
+      </div>
+
+      <div class="game-scoreboard">
+        <div class="score-pill">
+          <span>Balon Harapan Tersedia: </span>
+          <strong id="pop-count">0</strong> Balon 🎈
+        </div>
+        <button id="btn-spawn-balloons" class="cute-btn btn-sm">
+          <span>🔄 Segarkan Balon</span>
+        </button>
+      </div>
+
+      <div class="balloon-stage" id="balloon-stage">
+        <!-- Balon harapan dinamis dirender di sini via JavaScript & Firebase -->
+      </div>
+
+      <div class="compliment-toast" id="compliment-toast">
+        <span class="toast-icon">💌</span>
+        <span id="toast-text">Tulis harapanmu di atas lalu pecahkan balon yang terbang!</span>
+      </div>
+    </section>
+
+    <!-- SECTION 4: KADO SPESIAL POV ATAS (2 KARTU HADIAH) -->
+    <section class="card-section gift-section" id="section-gift">
+      <div class="section-header">
+        <span class="section-emoji">🎁</span>
+        <h2 class="section-title">Kado Spesial Untukmu</h2>
+        <p class="section-sub">Tatap dari atas, ada kotak kado berpita yang menantimu. Sentuh tutupnya untuk mengintip isinya!</p>
+      </div>
+
+      <div class="gift-topdown-container">
+        <!-- KOTAK KADO DENGAN PERSPEKTIF POV DARI ATAS & AGAK MIRING -->
+        <div class="gift-topdown-isometric" id="gift-topdown-isometric" role="button" tabindex="0" title="Klik untuk membuka kado">
+          <div class="gift-shadow"></div>
+          <div class="gift-isometric-box">
+            <div class="gift-box-interior">
+              <span class="interior-sparkle">✨</span>
+            </div>
+            <!-- Tutup kado yang posisinya miring & akan beranimasi membuka sebagian -->
+            <div class="gift-isometric-lid" id="gift-isometric-lid">
+              <div class="lid-ribbon-vertical"></div>
+              <div class="lid-ribbon-horizontal"></div>
+              <div class="lid-ribbon-bow">🎀</div>
+              <span class="lid-tag-badge">Special Gift 🎁</span>
+            </div>
+          </div>
+        </div>
+        <p class="gift-hint-text">👆 Sentuh tutup kado untuk membuka isi hadiah!</p>
+      </div>
+
+      <!-- MODAL KADO TERBUKA: 2 KARTU BERSEBELAHAN DENGAN FOTO KADO + CATATAN -->
+      <div id="gift-cards-modal" class="gift-modal-backdrop hidden" aria-hidden="true">
+        <div class="gift-modal-dialog">
+          <button id="btn-close-gift" class="modal-close-icon" title="Tutup Kado">✕</button>
+
+          <div class="gift-cards-scrollable" id="gift-cards-scrollable">
+            <div class="gift-modal-title-box">
+              <span class="gift-modal-sparkle">🎉</span>
+              <h3>Dua Kartu Hadiah Spesial</h3>
+              <p>Hadiah manis yang disiapkan dari lubuk hati terdalam ✨</p>
+            </div>
+
+            <div class="gift-cards-row">
+              <!-- ========================================================
+                   [EDIT KARTU HADIAH 1]
+                   - Ganti file gambar di src="..." (misal: "kado1.jpg")
+                   - Ganti judul di <h4 class="card-gift-title">
+                   - Ganti catatan di <p class="card-gift-note">
+                   ======================================================== -->
+              <div class="gift-vertical-card gift-card-one">
+                <div class="gift-card-badge">Kartu Hadiah 1 🌸</div>
+                <div class="gift-card-photo-container">
+                  <img src="https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=500&auto=format&fit=crop&q=80" alt="Foto Kado 1" class="gift-card-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                  <div class="gift-card-fallback">
+                    <span class="fallback-icon">🎁</span>
+                    <span class="fallback-text">Foto Kado 1</span>
+                  </div>
+                </div>
+                <div class="gift-card-content">
+                  <h4 class="card-gift-title">Paket Kado Impian 🎀</h4>
+                  <p class="card-gift-note">
+                    Sebuah kado manis yang dipilihkan khusus dengan harapan selalu menemani hari-harimu agar terus tersenyum dan bahagia!
+                  </p>
+                </div>
+              </div>
+
+              <!-- ========================================================
+                   [EDIT KARTU HADIAH 2]
+                   - Ganti file gambar di src="..." (misal: "kado2.jpg")
+                   - Ganti judul di <h4 class="card-gift-title">
+                   - Ganti catatan di <p class="card-gift-note">
+                   ======================================================== -->
+              <div class="gift-vertical-card gift-card-two">
+                <div class="gift-card-badge">Kartu Hadiah 2 ✨</div>
+                <div class="gift-card-photo-container">
+                  <img src="https://images.unsplash.com/photo-1513151233558-d860c5398176?w=500&auto=format&fit=crop&q=80" alt="Foto Kado 2" class="gift-card-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                  <div class="gift-card-fallback">
+                    <span class="fallback-icon">💐</span>
+                    <span class="fallback-text">Foto Kado 2</span>
+                  </div>
+                </div>
+                <div class="gift-card-content">
+                  <h4 class="card-gift-title">Voucher Jalan & Jajan 🧋</h4>
+                  <p class="card-gift-note">
+                    Tiket istimewa untuk nonton, kulineran, atau jalan-jalan santai kapan saja kamu mau. Berlaku selamanya tanpa tanggal kedaluwarsa!
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="cute-footer">
+      <div class="footer-bunny">
+        🐰 <span class="bubble">Happy Birthday!</span>
+      </div>
+      <p class="copyright">
+        Dibuat dengan segenap cinta, tawa & baris kode khusus untuk 
+        <strong class="recipient-name">Teman Terbaik</strong> 💖
+      </p>
+      <div class="footer-relock-container">
+        <button id="btn-relock-site" class="footer-relock-btn" title="Kunci kembali website untuk mencoba sandi">
+          🔒 Kunci Ulang Halaman
+        </button>
+      </div>
+      <div class="heart-pulse">✨ 🎉 🎂 🌸 💖 🎈 ✨</div>
+    </footer>
+
+  </div>
+
+  <!-- ========================================================
+       LIQUID GLASS MUSIC PLAYER (POJOK KIRI BAWAH)
+       - Bentuk awal: Lingkaran mengapung di kiri bawah (fixed)
+       - Diklik: Melebar ke kanan menampilkan cover, judul, running progress, tombol prev, play/pause, next
+       - Di-scroll: Otomatis menciut kembali menjadi lingkaran
+       ======================================================== -->
+  <div id="liquid-player" class="liquid-player circle" title="Pemutar Musik (Klik untuk membuka)">
+    <!-- Liquid glassy glow overlay -->
+    <div class="liquid-sheen"></div>
+
+    <!-- Mode Lingkaran: Disc & Icon -->
+    <div class="liquid-bubble-view" id="liquid-bubble-view">
+      <div class="liquid-vinyl-icon" id="liquid-vinyl-icon">🎵</div>
+      <span class="liquid-pulse-ring"></span>
+    </div>
+
+    <!-- Mode Melebar: Detail Player Musik Lengkap -->
+    <div class="liquid-expanded-view" id="liquid-expanded-view">
+      <div class="liquid-cover-wrap">
+        <img id="liquid-track-cover" class="liquid-track-cover" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=150&auto=format&fit=crop&q=80" alt="Cover Lagu">
+        <div class="liquid-cover-gloss"></div>
+      </div>
+
+      <div class="liquid-track-details">
+        <div class="liquid-title-marquee">
+          <span id="liquid-track-title" class="liquid-track-title">Happy Birthday To You</span>
+        </div>
+        <span id="liquid-track-artist" class="liquid-track-artist">Acoustic BGM ✨</span>
+
+        <!-- Bar Durasi Berjalan -->
+        <div class="liquid-progress-container" id="liquid-progress-bar">
+          <div class="liquid-progress-track">
+            <div id="liquid-progress-fill" class="liquid-progress-fill"></div>
+          </div>
+          <div class="liquid-time-row">
+            <span id="liquid-current-time">00:00</span>
+            <span id="liquid-total-time">02:30</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Kontrol Musik -->
+      <div class="liquid-controls">
+        <button id="liquid-btn-prev" class="liquid-btn" title="Lagu Sebelumnya" aria-label="Lagu Sebelumnya">⏮</button>
+        <button id="liquid-btn-play" class="liquid-btn liquid-btn-play" title="Putar / Jeda" aria-label="Putar / Jeda">▶</button>
+        <button id="liquid-btn-next" class="liquid-btn" title="Lagu Selanjutnya" aria-label="Lagu Selanjutnya">⏭</button>
+      </div>
+
+      <!-- Tombol Tutup / Collapse Kecil -->
+      <button id="liquid-btn-close" class="liquid-btn-collapse" title="Ciutkan ke lingkaran" aria-label="Ciutkan player">✕</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
