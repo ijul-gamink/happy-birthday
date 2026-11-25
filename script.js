@@ -427,6 +427,11 @@ function verifyPasscode() {
     mainLockIcon.textContent = '🔓';
     mainLockIcon.classList.add('unlocked');
     
+    // Auto-play musik langsung saat sandi berhasil dimasukkan!
+    if (typeof playTrack === 'function') {
+      playTrack();
+    }
+
     // Confetti pop around the lock
     const rect = passcodeBox.getBoundingClientRect();
     confetti.burst(rect.left + rect.width / 2, rect.top + 80, 50);
@@ -546,9 +551,10 @@ function startBalloonTransition() {
     confetti.burst(window.innerWidth * 0.7, window.innerHeight * 0.5, 75);
   }, 350);
 
-  // Start lovely music box
-  synth.startBGM();
-  updateMusicButtonUI(true);
+  // Auto-play pemutar musik
+  if (typeof playTrack === 'function') {
+    playTrack();
+  }
 
   // Smoothly fade out overlay after balloons soar into the sky
   setTimeout(() => {
@@ -564,41 +570,17 @@ function startBalloonTransition() {
 }
 
 // ==========================================
-// 5. MUSIC & FLOATING CONTROLS
+// 5. FLOATING CONTROLS (CONFETTI & THEME)
 // ==========================================
-const btnMusic = document.getElementById('btn-music');
 const btnConfetti = document.getElementById('btn-confetti');
-const btnSettings = document.getElementById('btn-settings');
 
-function updateMusicButtonUI(isPlaying) {
-  const icon = btnMusic.querySelector('.icon');
-  const label = btnMusic.querySelector('.btn-label');
-  if (isPlaying) {
-    icon.textContent = '🔊';
-    label.textContent = 'BGM: On';
-    btnMusic.style.background = 'var(--soft-pink)';
-  } else {
-    icon.textContent = '🔈';
-    label.textContent = 'BGM: Off';
-    btnMusic.style.background = 'rgba(255, 255, 255, 0.95)';
-  }
+if (btnConfetti) {
+  btnConfetti.addEventListener('click', (e) => {
+    synth.playSparkle();
+    const rect = btnConfetti.getBoundingClientRect();
+    confetti.burst(rect.left + 20, rect.top, 60);
+  });
 }
-
-btnMusic.addEventListener('click', () => {
-  if (synth.bgmPlaying) {
-    synth.stopBGM();
-    updateMusicButtonUI(false);
-  } else {
-    synth.startBGM();
-    updateMusicButtonUI(true);
-  }
-});
-
-btnConfetti.addEventListener('click', (e) => {
-  synth.playSparkle();
-  const rect = btnConfetti.getBoundingClientRect();
-  confetti.burst(rect.left + 20, rect.top, 60);
-});
 
 // ==========================================
 // 6. INTERACTIVE CAKE & CANDLE BLOWING
@@ -668,24 +650,30 @@ function openLetterModal() {
   if (envelopeFlap) envelopeFlap.style.transform = 'rotateX(180deg)';
 
   setTimeout(() => {
-    letterModal.classList.remove('hidden');
-    letterModal.setAttribute('aria-hidden', 'false');
-    unfoldingLetterSheet.classList.remove('folding-out');
+    if (letterModal) {
+      letterModal.classList.remove('hidden');
+      letterModal.setAttribute('aria-hidden', 'false');
+    }
+    if (unfoldingLetterSheet) unfoldingLetterSheet.classList.remove('folding-out');
     document.body.classList.add('modal-scroll-locked');
 
     // Confetti pop kecil di atas surat
-    const modalRect = unfoldingLetterSheet.getBoundingClientRect();
-    confetti.burst(modalRect.left + modalRect.width / 2, modalRect.top + 60, 45);
+    if (unfoldingLetterSheet) {
+      const modalRect = unfoldingLetterSheet.getBoundingClientRect();
+      confetti.burst(modalRect.left + modalRect.width / 2, modalRect.top + 60, 45);
+    }
   }, 220);
 }
 
 function closeLetterModal() {
   synth.playKeyClick();
-  unfoldingLetterSheet.classList.add('folding-out');
+  if (unfoldingLetterSheet) unfoldingLetterSheet.classList.add('folding-out');
 
   setTimeout(() => {
-    letterModal.classList.add('hidden');
-    letterModal.setAttribute('aria-hidden', 'true');
+    if (letterModal) {
+      letterModal.classList.add('hidden');
+      letterModal.setAttribute('aria-hidden', 'true');
+    }
     document.body.classList.remove('modal-scroll-locked');
     if (envelopeFlap) envelopeFlap.style.transform = '';
   }, 380);
@@ -704,17 +692,8 @@ if (letterModal) {
 }
 
 // ===================================================================
-// 8. FIREBASE DATABASE & PECAHKAN BALON HARAPAN!
-// Wish tersimpan secara online di Firebase & LocalStorage cache
-// sehingga saat di-refresh TIDAK AKAN HILANG!
+// 8. FIREBASE DATABASE & PECAHKAN BALON HARAPAN! (5 HARAPAN WAJIB)
 // ===================================================================
-
-/**
- * ===================================================================
- * [KONFIGURASI FIREBASE DATABASE]
- * Kamu bisa mengganti konfigurasi Firebase di bawah ini sesuai project Firebase-mu:
- * ===================================================================
- */
 const firebaseConfig = {
   apiKey: "AIzaSyDummyKey-hbds-first-project",
   authDomain: "hbds-first-project.firebaseapp.com",
@@ -725,7 +704,7 @@ const firebaseConfig = {
 };
 
 let firestoreDb = null;
-const WISH_LOCAL_STORAGE_KEY = 'bday_wishes_database';
+const WISH_LOCAL_STORAGE_KEY = 'bday_5_wishes_database';
 
 // Inisialisasi Firebase Firestore jika library tersedia
 try {
@@ -736,24 +715,10 @@ try {
     firestoreDb = firebase.firestore();
   }
 } catch (err) {
-  console.info("Info: Firebase SDK siap digunakan. Menjalankan sinkronisasi database hibrida.");
+  console.info("Info: Firebase SDK siap digunakan.");
 }
 
-const wishDbIndicator = document.getElementById('wish-db-indicator');
-const wishDbText = document.getElementById('wish-db-text');
-
-function updateDbIndicator(isCloud, message) {
-  if (!wishDbText) return;
-  wishDbText.textContent = message;
-  const dot = wishDbIndicator ? wishDbIndicator.querySelector('.db-dot') : null;
-  if (dot) {
-    dot.style.background = isCloud ? '#10b981' : '#3b82f6';
-    dot.style.boxShadow = isCloud ? '0 0 8px #10b981' : '0 0 8px #3b82f6';
-  }
-}
-
-// Fungsi pembantu penyimpanan lokal
-function getLocalWishes() {
+function getStoredWishes() {
   try {
     const raw = localStorage.getItem(WISH_LOCAL_STORAGE_KEY);
     return raw ? JSON.parse(raw) : [];
@@ -762,136 +727,202 @@ function getLocalWishes() {
   }
 }
 
-function saveLocalWish(wishObj) {
-  const wishes = getLocalWishes();
-  wishes.unshift(wishObj);
+function saveStoredWishes(wishes) {
   localStorage.setItem(WISH_LOCAL_STORAGE_KEY, JSON.stringify(wishes));
-  return wishes;
 }
 
-// Default wishes pemanis awal
-const DEFAULT_WISHES = [
-  { sender: 'Sahabat Terbaik', message: 'Semoga harimu penuh tawa, kebahagiaan tak terhingga, dan rezeki melimpah! 🌸' },
-  { sender: 'Doa Hangat', message: 'Tetap jadi pribadi yang baik hati, selalu ceria, dan terus bersinar! ✨' },
-  { sender: 'Impian Manis', message: 'Semoga semua cita-cita dan rencana hebatmu tahun ini terkabul sempurna! 🎂' },
-  { sender: 'Keluarga & Teman', message: 'Diberikan kesehatan yang prima dan hati yang selalu diliputi ketenangan! 💖' }
-];
+// State untuk 5 harapan yang sedang dikumpulkan
+let pendingWishes = [];
+let deployedWishes = [];
 
-let activeWishesList = [];
+const wishCountBadge = document.getElementById('wish-count-badge');
+const wishStepNum = document.getElementById('wish-step-num');
+const wishMessageInput = document.getElementById('wish-message-input');
+const btnSaveWishItem = document.getElementById('btn-save-wish-item');
+const wishesCollectedList = document.getElementById('wishes-collected-list');
+const wishLaunchZone = document.getElementById('wish-launch-zone');
+const btnSubmitWish = document.getElementById('btn-submit-wish');
+const wishInputContainer = document.getElementById('wish-input-container');
 
-async function initWishesDatabase() {
-  let stored = getLocalWishes();
-  if (!stored || stored.length === 0) {
-    stored = [...DEFAULT_WISHES];
-    localStorage.setItem(WISH_LOCAL_STORAGE_KEY, JSON.stringify(stored));
-  }
-  activeWishesList = stored;
-
-  // Coba sinkronisasi dengan Cloud Firebase Firestore
-  if (firestoreDb) {
-    try {
-      const snap = await firestoreDb.collection('wishes').orderBy('timestamp', 'desc').limit(30).get();
-      const cloudList = [];
-      snap.forEach(doc => cloudList.push(doc.data()));
-      if (cloudList.length > 0) {
-        const localIds = new Set(activeWishesList.map(w => w.message));
-        cloudList.forEach(cw => {
-          if (!localIds.has(cw.message)) {
-            activeWishesList.unshift(cw);
-          }
-        });
-        localStorage.setItem(WISH_LOCAL_STORAGE_KEY, JSON.stringify(activeWishesList));
-      }
-      updateDbIndicator(true, "Firebase Cloud: Terhubung & Siap Sinkron");
-    } catch (e) {
-      updateDbIndicator(false, "Database Terpasang: Harapan Tersimpan Permanen");
-    }
-  } else {
-    updateDbIndicator(false, "Database Terpasang: Harapan Tersimpan Permanen");
-  }
-
-  renderBalloonsFromWishes();
-}
-
-// Simpan wish baru
-async function saveWishToDatabase(sender, message) {
-  const wishItem = {
-    id: 'wish_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-    sender: sender.trim() || 'Teman Tersayang',
-    message: message.trim(),
-    timestamp: Date.now(),
-    dateStr: new Date().toLocaleDateString('id-ID')
-  };
-
-  // Simpan di LocalStorage (pasti berhasil, tidak hilang saat refresh)
-  saveLocalWish(wishItem);
-  activeWishesList.unshift(wishItem);
-
-  // Simpan juga di Firestore jika online
-  if (firestoreDb) {
-    try {
-      await firestoreDb.collection('wishes').doc(wishItem.id).set(wishItem);
-      updateDbIndicator(true, "✅ Harapan tersimpan di Firebase Firestore!");
-    } catch (err) {
-      updateDbIndicator(false, "💾 Harapan tersimpan aman di Database!");
-    }
-  } else {
-    updateDbIndicator(false, "💾 Harapan tersimpan aman di Database!");
-  }
-
-  return wishItem;
-}
-
-// LOGIKA BALON HARAPAN
+const balloonAreaWrapper = document.getElementById('balloon-area-wrapper');
+const balloonLockedMessage = document.getElementById('balloon-locked-message');
 const balloonStage = document.getElementById('balloon-stage');
 const popCountEl = document.getElementById('pop-count');
 const toastText = document.getElementById('toast-text');
-const btnSpawnBalloons = document.getElementById('btn-spawn-balloons');
-const btnSubmitWish = document.getElementById('btn-submit-wish');
-const wishSenderInput = document.getElementById('wish-sender-input');
-const wishMessageInput = document.getElementById('wish-message-input');
+const btnResetWishes = document.getElementById('btn-reset-wishes');
 
-function renderBalloonsFromWishes() {
+function updateWishUI() {
+  const count = pendingWishes.length;
+  if (wishCountBadge) wishCountBadge.textContent = `${count} / 5 Harapan`;
+  if (wishStepNum) wishStepNum.textContent = Math.min(count + 1, 5);
+
+  // Update indikator bulat 1 sampai 5
+  for (let i = 1; i <= 5; i++) {
+    const dot = document.getElementById(`wstep-${i}`);
+    if (dot) {
+      if (i <= count) {
+        dot.className = 'wish-step-circle filled';
+      } else if (i === count + 1) {
+        dot.className = 'wish-step-circle active';
+      } else {
+        dot.className = 'wish-step-circle';
+      }
+    }
+  }
+
+  // Update daftar harapan yang sudah ditulis
+  if (wishesCollectedList) {
+    wishesCollectedList.innerHTML = '';
+    pendingWishes.forEach((wish, idx) => {
+      const row = document.createElement('div');
+      row.className = 'wish-item-row';
+      row.innerHTML = `
+        <span class="wish-item-text">✨ <strong>#${idx + 1}:</strong> ${wish}</span>
+        <button type="button" class="wish-item-delete" data-index="${idx}" title="Hapus harapan ini">✕</button>
+      `;
+      wishesCollectedList.appendChild(row);
+    });
+
+    wishesCollectedList.querySelectorAll('.wish-item-delete').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const delIdx = parseInt(btn.getAttribute('data-index'), 10);
+        pendingWishes.splice(delIdx, 1);
+        synth.playKeyClick();
+        updateWishUI();
+      });
+    });
+  }
+
+  // JIKA SUDAH MENULISKAN 5 HARAPAN: TOMBOL TERBANGKAN BALON MUNCUL!
+  if (count >= 5) {
+    if (wishInputContainer) wishInputContainer.classList.add('hidden');
+    if (wishLaunchZone) wishLaunchZone.classList.remove('hidden');
+  } else {
+    if (wishInputContainer) wishInputContainer.classList.remove('hidden');
+    if (wishLaunchZone) wishLaunchZone.classList.add('hidden');
+    if (wishMessageInput) {
+      wishMessageInput.placeholder = `Tuliskan harapan ke-${count + 1} di sini...`;
+    }
+  }
+}
+
+// Simpan per item harapan (maksimal 5)
+if (btnSaveWishItem) {
+  btnSaveWishItem.addEventListener('click', () => {
+    if (!wishMessageInput) return;
+    const text = wishMessageInput.value.trim();
+    if (!text) {
+      synth.playErrorBuzz();
+      wishMessageInput.focus();
+      return;
+    }
+
+    if (pendingWishes.length < 5) {
+      pendingWishes.push(text);
+      wishMessageInput.value = '';
+      synth.playSparkle();
+      updateWishUI();
+      if (pendingWishes.length < 5) {
+        wishMessageInput.focus();
+      }
+    }
+  });
+
+  if (wishMessageInput) {
+    wishMessageInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        btnSaveWishItem.click();
+      }
+    });
+  }
+}
+
+// Tombol Terbangkan Balon Harapan (Hanya bisa diklik jika sudah 5 harapan)
+if (btnSubmitWish) {
+  btnSubmitWish.addEventListener('click', () => {
+    if (pendingWishes.length < 5) return;
+
+    try {
+      synth.playSparkle();
+      synth.playFanfare();
+    } catch (e) {}
+
+    // 1. Simpan ke database lokal SEGERA (zero lag, tidak ada blocking network)
+    deployedWishes = [...pendingWishes];
+    saveStoredWishes(deployedWishes);
+
+    // 2. Tampilkan area balon & hilangkan notifikasi terkunci
+    if (balloonAreaWrapper) balloonAreaWrapper.classList.remove('hidden');
+    if (balloonLockedMessage) balloonLockedMessage.classList.add('hidden');
+
+    // 3. Render 5 balon langsung
+    render5Balloons();
+
+    try {
+      confetti.burst(window.innerWidth / 2, window.innerHeight * 0.45, 75);
+    } catch (e) {}
+
+    if (toastText) {
+      toastText.innerHTML = '🎉 5 Balon Harapanmu berhasil diterbangkan ke langit! Sentuh balon untuk membaca harapanmu! 💖';
+    }
+
+    // 4. Kirim ke Firebase Firestore secara asynchronous di background
+    if (firestoreDb) {
+      try {
+        firestoreDb.collection('wishes_sessions').add({
+          wishes: deployedWishes,
+          timestamp: Date.now(),
+          dateStr: new Date().toLocaleDateString('id-ID')
+        }).catch(err => {
+          console.warn("Firestore notice:", err);
+        });
+      } catch (e) {
+        console.warn("Firestore notice:", e);
+      }
+    }
+  });
+}
+
+function render5Balloons() {
   if (!balloonStage) return;
   balloonStage.innerHTML = '';
 
   const balloonColors = getThemeBalloons();
-  const wishesToDisplay = activeWishesList.slice(0, 8);
-  if (popCountEl) popCountEl.textContent = wishesToDisplay.length;
+  const balloonIcons = ['💖', '🎈', '⭐', '🌸', '✨'];
+  if (popCountEl) popCountEl.textContent = deployedWishes.length;
 
-  wishesToDisplay.forEach((item, index) => {
+  deployedWishes.forEach((wishText, index) => {
     const balloon = document.createElement('div');
     balloon.className = 'balloon-item';
     balloon.style.backgroundColor = balloonColors[index % balloonColors.length];
 
-    const leftPercent = 8 + (index * 11) % 80;
-    const animDelay = (index * 0.7) % 3;
-    const animDuration = 5 + (index * 0.5) % 3.5;
+    const leftPercent = 10 + index * 18;
+    const animDelay = (index * 0.8) % 3;
+    const animDuration = 5 + (index * 0.6);
 
     balloon.style.left = `${leftPercent}%`;
     balloon.style.animationDelay = `-${animDelay}s`;
     balloon.style.animationDuration = `${animDuration}s`;
-    balloon.textContent = ['💖', '🎈', '⭐', '🌸', '✨', '🧁', '🎀', '🍰'][index % 8];
+    balloon.textContent = balloonIcons[index % balloonIcons.length];
 
     balloon.addEventListener('click', (e) => {
-      popWishBalloon(balloon, item, e.clientX, e.clientY);
+      popSingleBalloon(balloon, wishText, index + 1, e.clientX, e.clientY);
     });
 
     balloonStage.appendChild(balloon);
   });
 }
 
-function popWishBalloon(balloon, wishData, clickX, clickY) {
+function popSingleBalloon(balloon, wishText, wishNumber, clickX, clickY) {
   if (balloon.classList.contains('popping')) return;
   balloon.classList.add('popping');
   synth.playPop();
 
-  // Burst confetti di posisi klik balon
   confetti.burst(clickX || window.innerWidth / 2, clickY || window.innerHeight / 2, 35);
 
-  // Tampilkan isi doa dari wish yang tersimpan
   if (toastText) {
-    toastText.innerHTML = `💌 <strong>${wishData.sender}:</strong> "${wishData.message}" ✨`;
+    toastText.innerHTML = `💌 <strong>Harapan #${wishNumber}:</strong> "${wishText}" ✨`;
   }
 
   setTimeout(() => {
@@ -901,60 +932,50 @@ function popWishBalloon(balloon, wishData, clickX, clickY) {
 
     if (remaining === 0) {
       synth.playFanfare();
-      confetti.burst(window.innerWidth / 2, window.innerHeight * 0.45, 65);
+      confetti.burst(window.innerWidth / 2, window.innerHeight * 0.45, 75);
       if (toastText) {
-        toastText.innerHTML = '🎉 Semua balon terpecahkan! Semoga setiap doa dan harapan manismu terkabul! 💖✨';
+        toastText.innerHTML = '🎉 Semua 5 balon harapan telah terpecahkan! Semoga setiap doa dan impianmu terkabul! 💖✨';
       }
     }
   }, 220);
 }
 
-// Submit wish dari form
-if (btnSubmitWish) {
-  btnSubmitWish.addEventListener('click', async () => {
-    const message = wishMessageInput ? wishMessageInput.value.trim() : '';
-    const sender = wishSenderInput ? wishSenderInput.value.trim() : '';
-
-    if (!message) {
-      synth.playErrorBuzz();
-      if (toastText) toastText.textContent = 'Silakan tuliskan harapan atau doamu terlebih dahulu ya! 💖';
-      if (wishMessageInput) wishMessageInput.focus();
-      return;
-    }
-
+// Reset dan tulis 5 harapan baru
+if (btnResetWishes) {
+  btnResetWishes.addEventListener('click', () => {
     synth.playSparkle();
-    btnSubmitWish.disabled = true;
-    btnSubmitWish.innerHTML = '<span>⏳ Menerbangkan Balon...</span>';
-
-    await saveWishToDatabase(sender, message);
-
-    if (wishMessageInput) wishMessageInput.value = '';
-    if (wishSenderInput) wishSenderInput.value = '';
-
-    btnSubmitWish.disabled = false;
-    btnSubmitWish.innerHTML = '<span>🎈 Terbangkan Balon Harapan! ✨</span>';
-
-    // Rilis balon baru dengan animasi
-    renderBalloonsFromWishes();
-    confetti.burst(window.innerWidth / 2, window.innerHeight * 0.5, 60);
-    if (toastText) {
-      toastText.innerHTML = `🎈 Harapan baru berhasil diterbangkan ke balon! Sentuh balon untuk membaca doanya! 💖`;
-    }
+    pendingWishes = [];
+    deployedWishes = [];
+    saveStoredWishes([]);
+    if (balloonAreaWrapper) balloonAreaWrapper.classList.add('hidden');
+    if (balloonLockedMessage) balloonLockedMessage.classList.remove('hidden');
+    updateWishUI();
+    if (toastText) toastText.textContent = 'Silakan tuliskan 5 harapan barumu di atas!';
   });
 }
 
-if (btnSpawnBalloons) {
-  btnSpawnBalloons.addEventListener('click', () => {
-    synth.playSparkle();
-    renderBalloonsFromWishes();
-  });
+// Inisialisasi awal database wish saat web dibuka / di-refresh
+async function initBalloonsOnLoad() {
+  const stored = getStoredWishes();
+  if (stored && stored.length >= 5) {
+    deployedWishes = stored.slice(0, 5);
+    pendingWishes = [...deployedWishes];
+    updateWishUI();
+    // Munculkan balon karena sudah ada 5 harapan
+    if (balloonAreaWrapper) balloonAreaWrapper.classList.remove('hidden');
+    if (balloonLockedMessage) balloonLockedMessage.classList.add('hidden');
+    render5Balloons();
+  } else {
+    // Belum menuliskan 5 harapan -> Balon terkunci & tidak muncul!
+    if (balloonAreaWrapper) balloonAreaWrapper.classList.add('hidden');
+    if (balloonLockedMessage) balloonLockedMessage.classList.remove('hidden');
+    updateWishUI();
+  }
 }
-
-// Inisialisasi awal database wish
-initWishesDatabase();
+initBalloonsOnLoad();
 
 // ==========================================
-// 9. KADO SPESIAL POV ATAS (2 KARTU HADIAH)
+// 9. KADO SPESIAL POV ATAS (3D REAL VOLUME)
 // ==========================================
 const giftTopdownIsometric = document.getElementById('gift-topdown-isometric');
 const giftCardsModal = document.getElementById('gift-cards-modal');
@@ -965,7 +986,7 @@ function openGiftBoxModal() {
   synth.playSparkle();
   synth.playFanfare();
 
-  // Tutup kado sedikit kebuka (miring & slide sebagian)
+  // Tutup kado 3D sedikit terangkat & miring terbuka sebagian
   if (giftTopdownIsometric) {
     giftTopdownIsometric.classList.add('opened');
   }
@@ -997,7 +1018,7 @@ function closeGiftBoxModal() {
       giftCardsModal.setAttribute('aria-hidden', 'true');
     }
     document.body.classList.remove('modal-scroll-locked');
-    // Tutup kado kembali menutup rapat
+    // Tutup kado 3D kembali menutup rapat
     if (giftTopdownIsometric) giftTopdownIsometric.classList.remove('opened');
   }, 380);
 }
@@ -1375,6 +1396,15 @@ function checkUnlockStatus() {
     setTimeout(() => {
       spinAgeSlot(19);
     }, 600);
+
+    // Otomatis putar musik pada sentuhan/interaksi pertama saat refresh
+    const startMusicOnFirstInteraction = () => {
+      if (!isAudioPlaying) {
+        playTrack();
+      }
+    };
+    window.addEventListener('click', startMusicOnFirstInteraction, { once: true });
+    window.addEventListener('touchstart', startMusicOnFirstInteraction, { once: true });
   }
 }
 checkUnlockStatus();
