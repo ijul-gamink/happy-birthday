@@ -886,6 +886,18 @@ body {
   height: 200px;
   margin: 0 auto 30px;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease;
+}
+
+.birthday-cake.tapped {
+  transform: scale(0.97);
+}
+
+.flame.tapped-wobble {
+  transform: translateX(-50%) scale(0.75, 0.85) rotate(10deg);
 }
 
 .candles-wrapper {
@@ -1067,9 +1079,27 @@ body {
 
 .cake-buttons {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
   justify-content: center;
+}
+
+.candle-tap-hint {
+  font-family: var(--font-cute);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  opacity: 0.42;
+  letter-spacing: 0.3px;
+  user-select: none;
+  margin: 2px 0;
+  transition: opacity 0.25s ease, transform 0.2s ease, color 0.25s ease;
+}
+
+.candle-tap-hint.urgent {
+  opacity: 0.58;
+  font-weight: 600;
 }
 
 /* ===================================================================
@@ -2093,23 +2123,33 @@ body.modal-scroll-locked {
 
 .gift-card-photo-container {
   width: 100%;
-  height: 200px;
+  height: 230px;
   border-radius: 14px;
   overflow: hidden;
   position: relative;
-  background: #181820;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--accent-soft);
+  border: 1px solid var(--border-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+[data-theme="pink"] .gift-card-photo-container {
+  background: #fff7fa;
 }
 
 .gift-card-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transition: transform 0.4s ease;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 10px;
+  transition: transform 0.35s ease;
 }
 
 .gift-vertical-card:hover .gift-card-img {
-  transform: scale(1.06);
+  transform: scale(1.03);
 }
 
 .gift-card-fallback {
@@ -2593,6 +2633,314 @@ body.modal-scroll-locked {
   text-align: center;
   border: 1px solid rgba(16, 185, 129, 0.3);
   animation: popIn 0.3s ease;
+}
+
+/* ===================================================================
+   MINI GAME KERTAS BATU GUNTING (TERSEMBUNYI SAMPAI KADO DIKLIK)
+   =================================================================== */
+.rps-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99992;
+  background: rgba(10, 10, 14, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  overflow-y: auto;
+  animation: modalFadeIn 0.28s ease;
+}
+
+.rps-modal-wrapper {
+  position: relative;
+  max-width: 520px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Pop-up kata ejekan / menang (berada di atas kartu game agar TIDAK menutupi game) */
+.rps-popup-toast {
+  width: 100%;
+  max-width: 480px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  font-family: var(--font-cute);
+  font-size: 0.96rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.4;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  animation: rpsToastPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+
+.rps-popup-toast.lose {
+  background: linear-gradient(135deg, #3b1721 0%, #5c1d2e 100%);
+  color: #ffd1dc;
+  border: 1.5px solid rgba(255, 107, 139, 0.65);
+}
+
+.rps-popup-toast.win {
+  background: linear-gradient(135deg, #123828 0%, #19533a 100%);
+  color: #bbf7d0;
+  border: 1.5px solid rgba(52, 211, 153, 0.65);
+}
+
+[data-theme="pink"] .rps-popup-toast.lose {
+  background: linear-gradient(135deg, #ffe3ea 0%, #ffd0dc 100%);
+  color: #b91c47;
+  border-color: #ff7597;
+}
+
+[data-theme="pink"] .rps-popup-toast.win {
+  background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+  color: #166534;
+  border-color: #34d399;
+}
+
+@keyframes rpsToastPop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.rps-modal-dialog {
+  position: relative;
+  width: 100%;
+}
+
+.rps-card {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-card-hover);
+  border-radius: 26px;
+  padding: 26px 22px 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  text-align: center;
+  animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme="pink"] .rps-card {
+  background: #fff9fb;
+  box-shadow: 0 24px 55px rgba(255, 117, 143, 0.28);
+}
+
+.rps-header {
+  margin-bottom: 16px;
+}
+
+.rps-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--highlight-color);
+  font-family: var(--font-cute);
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  border: 1px solid var(--border-card-hover);
+}
+
+.rps-title {
+  font-family: var(--font-title);
+  font-size: 1.5rem;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.rps-rule-text {
+  font-family: var(--font-cute);
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.rps-scoreboard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.rps-score-box {
+  flex: 1;
+  max-width: 150px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border-card);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rps-score-label {
+  font-family: var(--font-cute);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.rps-score-value {
+  font-family: var(--font-title);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--highlight-color);
+}
+
+.rps-score-target {
+  font-family: var(--font-cute);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.rps-vs-divider {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+.rps-arena {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 12px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed var(--border-card-hover);
+  margin-bottom: 18px;
+}
+
+[data-theme="pink"] .rps-arena {
+  background: #fff0f5;
+}
+
+.rps-hand-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.rps-hand-emoji {
+  font-size: 2.8rem;
+  line-height: 1.1;
+  transition: transform 0.2s ease;
+}
+
+.rps-hand-emoji.shake {
+  animation: rpsHandShake 0.45s infinite alternate ease-in-out;
+}
+
+@keyframes rpsHandShake {
+  0% { transform: translateY(0) rotate(-6deg); }
+  100% { transform: translateY(-7px) rotate(6deg); }
+}
+
+.rps-hand-name {
+  font-family: var(--font-cute);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.rps-center-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 82px;
+}
+
+.rps-countdown-display {
+  font-family: var(--font-title);
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--highlight-color);
+  line-height: 1.15;
+}
+
+.rps-countdown-display.counting {
+  font-size: 2.3rem;
+  opacity: 1;
+  animation: rpsPulseTick 0.35s ease;
+}
+
+@keyframes rpsPulseTick {
+  0% { transform: scale(1.28); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.rps-round-label {
+  font-family: var(--font-cute);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.rps-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.rps-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 12px 8px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border-card-hover);
+  background: var(--accent-soft);
+  color: var(--text-main);
+  font-family: var(--font-cute);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+}
+
+.rps-choice-btn:not(:disabled):hover {
+  transform: translateY(-3px);
+  border-color: var(--highlight-color);
+}
+
+.rps-choice-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rps-choice-btn.selected {
+  border-color: var(--highlight-color);
+  background: rgba(255, 117, 143, 0.22);
+  transform: scale(1.04);
+}
+
+.rps-choice-icon {
+  font-size: 1.7rem;
+}
+
+.rps-action-zone {
+  display: flex;
+  justify-content: center;
+}
+
+.rps-start-btn,
+.rps-open-gift-btn {
+  width: 100%;
+  justify-content: center;
 }
 
 .hidden {

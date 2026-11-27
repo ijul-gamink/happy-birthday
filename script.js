@@ -374,6 +374,14 @@ const balloonTransitionOverlay = document.getElementById('balloon-transition-ove
 const CORRECT_PASSCODE = '28112007';
 let currentPasscode = '';
 
+// [EDIT TEKS POPUP SANDI SALAH (1x, 2x, 3x) DI SINI]
+const PASSCODE_WRONG_MESSAGES = [
+  '🥺 Oops! Sandi salah nih, coba tebak lagi yaa! 💖',
+  '😜 Masih salah tuh! Masa lupa sama tanggal lahir sendiri? Ayo ingat-ingat!',
+  '🤭 Wlee salah lagi! Clue: 8 angka tanggal-bulan-tahun lahirmu yaa ✨'
+];
+let wrongPasscodeCount = 0;
+
 function updatePinDisplay() {
   pinDots.forEach((dot, index) => {
     if (index < currentPasscode.length) {
@@ -418,6 +426,7 @@ function handleClear() {
 
 function verifyPasscode() {
   if (currentPasscode === CORRECT_PASSCODE) {
+    wrongPasscodeCount = 0;
     // SUCCESS! Simpan status unlock agar tidak minta login lagi saat di-refresh
     localStorage.setItem('bday_unlocked', 'true');
     document.documentElement.classList.add('is-unlocked');
@@ -441,9 +450,11 @@ function verifyPasscode() {
       startBalloonTransition();
     }, 600);
   } else {
-    // WRONG PASSCODE
+    // WRONG PASSCODE (Popup berbeda sampai 3 kali)
     synth.playErrorBuzz();
-    passcodeError.textContent = '🥺 Oops! Sandi salah, coba tebak lagi yaa manis! Jangan menyerah 💖';
+    const errIdx = Math.min(wrongPasscodeCount, PASSCODE_WRONG_MESSAGES.length - 1);
+    wrongPasscodeCount++;
+    passcodeError.textContent = PASSCODE_WRONG_MESSAGES[errIdx];
     passcodeError.classList.remove('hidden');
     passcodeBox.classList.remove('shake');
     // Trigger reflow to restart shake animation
@@ -583,18 +594,26 @@ if (btnConfetti) {
 }
 
 // ==========================================
-// 6. INTERACTIVE CAKE & CANDLE BLOWING
+// 6. INTERACTIVE CAKE & TAP-TAP CANDLE BLOWING
 // ==========================================
+// [EDIT TEKS TIUP LILIN DI SINI]
+const CANDLE_TAP_TARGET = 11; // Jumlah tap agar lilin padam
+const CANDLE_HINT_INITIAL = 'tap lilin untuk tiup';
+const CANDLE_HINT_TAPPING = 'tap tap yang kencengg';
+const CANDLE_STATUS_LIT = '🔥 Lilin sedang menyala terang...';
+const CANDLE_STATUS_BLOWN = '✨ Make a wish berhasil! Harapan manismu akan segera terkabul! 💖✨';
+
 const flames = [
   document.getElementById('flame-1'),
   document.getElementById('flame-2'),
   document.getElementById('flame-3')
 ];
-const btnBlowCandle = document.getElementById('btn-blow-candle');
+const candleTapHint = document.getElementById('candle-tap-hint');
 const btnRelight = document.getElementById('btn-relight');
 const wishStatus = document.getElementById('wish-status');
 const cake = document.getElementById('cake');
 let candlesLit = true;
+let candleTapCount = 0;
 
 function blowCandles() {
   if (!candlesLit) return;
@@ -604,6 +623,7 @@ function blowCandles() {
   synth.playFanfare();
 
   flames.forEach((flame) => {
+    if (!flame) return;
     flame.classList.add('blown-out');
 
     // Spawn smoke animation
@@ -613,28 +633,57 @@ function blowCandles() {
     setTimeout(() => smoke.remove(), 1800);
   });
 
-  const cakeRect = cake.getBoundingClientRect();
-  confetti.burst(cakeRect.left + cakeRect.width / 2, cakeRect.top + 30, 80);
+  if (cake) {
+    const cakeRect = cake.getBoundingClientRect();
+    confetti.burst(cakeRect.left + cakeRect.width / 2, cakeRect.top + 30, 80);
+  }
 
-  wishStatus.innerHTML = '<p class="status-text" style="color: #2b9348;">✨ Make a wish berhasil! Harapan manismu akan segera terkabul! 💖✨</p>';
-  btnBlowCandle.classList.add('hidden');
-  btnRelight.classList.remove('hidden');
+  if (wishStatus) {
+    wishStatus.innerHTML = `<p class="status-text" style="color: #2b9348;">${CANDLE_STATUS_BLOWN}</p>`;
+  }
+  if (candleTapHint) candleTapHint.classList.add('hidden');
+  if (btnRelight) btnRelight.classList.remove('hidden');
 }
 
 function relightCandles() {
   candlesLit = true;
+  candleTapCount = 0;
   synth.playSparkle();
-  flames.forEach((flame) => flame.classList.remove('blown-out'));
-  wishStatus.innerHTML = '<p class="status-text">🔥 Lilin menyala terang kembali...</p>';
-  btnBlowCandle.classList.remove('hidden');
-  btnRelight.classList.add('hidden');
+  flames.forEach((flame) => flame && flame.classList.remove('blown-out'));
+  if (wishStatus) {
+    wishStatus.innerHTML = `<p class="status-text">${CANDLE_STATUS_LIT}</p>`;
+  }
+  if (candleTapHint) {
+    candleTapHint.textContent = CANDLE_HINT_INITIAL;
+    candleTapHint.classList.remove('hidden', 'urgent');
+  }
+  if (btnRelight) btnRelight.classList.add('hidden');
 }
 
-btnBlowCandle.addEventListener('click', blowCandles);
-btnRelight.addEventListener('click', relightCandles);
-cake.addEventListener('click', () => {
-  if (candlesLit) blowCandles();
-});
+if (btnRelight) btnRelight.addEventListener('click', relightCandles);
+if (cake) {
+  cake.addEventListener('click', () => {
+    if (!candlesLit) return;
+    candleTapCount++;
+
+    cake.classList.add('tapped');
+    flames.forEach((f) => f && f.classList.add('tapped-wobble'));
+    setTimeout(() => {
+      cake.classList.remove('tapped');
+      flames.forEach((f) => f && f.classList.remove('tapped-wobble'));
+    }, 110);
+
+    if (candleTapCount < CANDLE_TAP_TARGET) {
+      synth.playKeyClick();
+      if (candleTapHint) {
+        candleTapHint.textContent = CANDLE_HINT_TAPPING;
+        candleTapHint.classList.add('urgent');
+      }
+    } else {
+      blowCandles();
+    }
+  });
+}
 
 // ==========================================
 // 7. SURAT UCAPAN (AMPLOP & UNFOLDING LETTER)
@@ -705,6 +754,7 @@ const firebaseConfig = {
 
 let firestoreDb = null;
 const WISH_LOCAL_STORAGE_KEY = 'bday_5_wishes_database';
+const WISH_ARCHIVE_STORAGE_KEY = 'bday_wishes_archive_history';
 
 // Inisialisasi Firebase Firestore jika library tersedia
 try {
@@ -731,9 +781,40 @@ function saveStoredWishes(wishes) {
   localStorage.setItem(WISH_LOCAL_STORAGE_KEY, JSON.stringify(wishes));
 }
 
+function archiveWishesToDatabase(wishesList) {
+  if (!wishesList || wishesList.length === 0) return;
+
+  const entry = {
+    wishes: [...wishesList],
+    timestamp: Date.now(),
+    createdAt: new Date().toISOString(),
+    dateStr: new Date().toLocaleString('id-ID')
+  };
+
+  // Simpan arsip permanen di LocalStorage browser
+  try {
+    const prevRaw = localStorage.getItem(WISH_ARCHIVE_STORAGE_KEY);
+    const prevList = prevRaw ? JSON.parse(prevRaw) : [];
+    prevList.push(entry);
+    localStorage.setItem(WISH_ARCHIVE_STORAGE_KEY, JSON.stringify(prevList));
+  } catch (e) {}
+
+  // Kirim ke Firebase Firestore secara asynchronous di background
+  if (firestoreDb) {
+    try {
+      firestoreDb.collection('wishes_sessions').add(entry).catch(err => {
+        console.warn("Firestore notice:", err);
+      });
+    } catch (e) {
+      console.warn("Firestore notice:", e);
+    }
+  }
+}
+
 // State untuk 5 harapan yang sedang dikumpulkan
 let pendingWishes = [];
 let deployedWishes = [];
+let currentWishesSavedToDb = false;
 
 const wishCountBadge = document.getElementById('wish-count-badge');
 const wishStepNum = document.getElementById('wish-step-num');
@@ -848,7 +929,7 @@ if (btnSubmitWish) {
       synth.playFanfare();
     } catch (e) {}
 
-    // 1. Simpan ke database lokal SEGERA (zero lag, tidak ada blocking network)
+    // 1. Simpan ke database lokal SEGERA agar saat refresh tetap ada di web
     deployedWishes = [...pendingWishes];
     saveStoredWishes(deployedWishes);
 
@@ -867,19 +948,10 @@ if (btnSubmitWish) {
       toastText.innerHTML = '🎉 5 Balon Harapanmu berhasil diterbangkan ke langit! Sentuh balon untuk membaca harapanmu! 💖';
     }
 
-    // 4. Kirim ke Firebase Firestore secara asynchronous di background
-    if (firestoreDb) {
-      try {
-        firestoreDb.collection('wishes_sessions').add({
-          wishes: deployedWishes,
-          timestamp: Date.now(),
-          dateStr: new Date().toLocaleDateString('id-ID')
-        }).catch(err => {
-          console.warn("Firestore notice:", err);
-        });
-      } catch (e) {
-        console.warn("Firestore notice:", e);
-      }
+    // 4. Simpan ke database permanen (Firestore + arsip lokal) di background
+    if (!currentWishesSavedToDb) {
+      archiveWishesToDatabase(deployedWishes);
+      currentWishesSavedToDb = true;
     }
   });
 }
@@ -946,6 +1018,7 @@ if (btnResetWishes) {
     synth.playSparkle();
     pendingWishes = [];
     deployedWishes = [];
+    currentWishesSavedToDb = false;
     saveStoredWishes([]);
     if (balloonAreaWrapper) balloonAreaWrapper.classList.add('hidden');
     if (balloonLockedMessage) balloonLockedMessage.classList.remove('hidden');
@@ -960,6 +1033,7 @@ async function initBalloonsOnLoad() {
   if (stored && stored.length >= 5) {
     deployedWishes = stored.slice(0, 5);
     pendingWishes = [...deployedWishes];
+    currentWishesSavedToDb = true;
     updateWishUI();
     // Munculkan balon karena sudah ada 5 harapan
     if (balloonAreaWrapper) balloonAreaWrapper.classList.remove('hidden');
@@ -975,12 +1049,289 @@ async function initBalloonsOnLoad() {
 initBalloonsOnLoad();
 
 // ==========================================
-// 9. KADO SPESIAL POV ATAS (3D REAL VOLUME)
+// 9. KADO SPESIAL POV ATAS & MINI GAME SUIT
 // ==========================================
+// [EDIT TEKS GAME KERTAS BATU GUNTING DI SINI]
+const RPS_LOSE_TAUNTS = [
+  'Wlee 😜 masa gitu aja kalah sih?!',
+  'Segini doang nihh?, ezet amay'
+];
+const RPS_WIN_ROUND_TEXTS = [
+  'OMAKK, IJIN TAMPIL KAHH??',
+  'DAYUMM, ONE MORE...'
+];
+const RPS_FINAL_WIN_TEXT = 'HORREE MENANGG, HEBAT KAMU. SILAHKAN DIBUKAA...';
+
+const RPS_HAND_ICONS = { kertas: '🖐️', batu: '✊', gunting: '✌️' };
+const RPS_HAND_LABELS = { kertas: 'Kertas', batu: 'Batu', gunting: 'Gunting' };
+const RPS_WIN_AGAINST = { kertas: 'gunting', batu: 'kertas', gunting: 'batu' };
+const RPS_LOSE_AGAINST = { kertas: 'batu', batu: 'gunting', gunting: 'kertas' };
+
 const giftTopdownIsometric = document.getElementById('gift-topdown-isometric');
 const giftCardsModal = document.getElementById('gift-cards-modal');
 const giftCardsScrollable = document.getElementById('gift-cards-scrollable');
 const btnCloseGift = document.getElementById('btn-close-gift');
+
+const rpsModal = document.getElementById('rps-modal');
+const btnCloseRps = document.getElementById('btn-close-rps');
+const rpsPopupToast = document.getElementById('rps-popup-toast');
+const rpsPopupText = document.getElementById('rps-popup-text');
+const rpsPlayerScoreEl = document.getElementById('rps-player-score');
+const rpsBotScoreEl = document.getElementById('rps-bot-score');
+const rpsPlayerHandEl = document.getElementById('rps-player-hand');
+const rpsBotHandEl = document.getElementById('rps-bot-hand');
+const rpsPlayerChoiceLabel = document.getElementById('rps-player-choice-label');
+const rpsBotChoiceLabel = document.getElementById('rps-bot-choice-label');
+const rpsCountdownDisplay = document.getElementById('rps-countdown-display');
+const rpsRoundLabel = document.getElementById('rps-round-label');
+const rpsChoiceBtns = document.querySelectorAll('.rps-choice-btn');
+const rpsBtnStart = document.getElementById('rps-btn-start');
+const rpsBtnOpenGift = document.getElementById('rps-btn-open-gift');
+
+// Status menang disimpan di memori saja (jika web di-refresh, harus main lagi)
+let hasWonRpsGame = false;
+let rpsRound = 0;
+let rpsPlayerScore = 0;
+let rpsBotScore = 0;
+let rpsCountdownTimer = null;
+let rpsNextRoundTimer = null;
+let rpsPhase = 'idle'; // 'idle' | 'counting' | 'awaiting_pick' | 'resolving' | 'won'
+let rpsPendingChoice = null;
+
+function clearRpsTimers() {
+  if (rpsCountdownTimer) {
+    clearInterval(rpsCountdownTimer);
+    rpsCountdownTimer = null;
+  }
+  if (rpsNextRoundTimer) {
+    clearTimeout(rpsNextRoundTimer);
+    rpsNextRoundTimer = null;
+  }
+}
+
+function showRpsPopup(message, type) {
+  if (!rpsPopupToast || !rpsPopupText) return;
+  rpsPopupToast.classList.remove('hidden', 'lose', 'win');
+  rpsPopupToast.classList.add(type);
+  rpsPopupText.textContent = message;
+  // Re-trigger animation cleanly
+  void rpsPopupToast.offsetWidth;
+}
+
+function hideRpsPopup() {
+  if (rpsPopupToast) {
+    rpsPopupToast.classList.add('hidden');
+    rpsPopupToast.classList.remove('lose', 'win');
+  }
+}
+
+function setRpsChoicesEnabled(enabled) {
+  rpsChoiceBtns.forEach((btn) => {
+    btn.disabled = !enabled;
+    if (!enabled) btn.classList.remove('selected');
+  });
+}
+
+function resetRpsMatch() {
+  clearRpsTimers();
+  rpsRound = 0;
+  rpsPlayerScore = 0;
+  rpsBotScore = 0;
+  rpsPhase = 'idle';
+  rpsPendingChoice = null;
+
+  if (rpsPlayerScoreEl) rpsPlayerScoreEl.textContent = '0';
+  if (rpsBotScoreEl) rpsBotScoreEl.textContent = '0';
+  if (rpsPlayerHandEl) {
+    rpsPlayerHandEl.textContent = '🤔';
+    rpsPlayerHandEl.classList.remove('shake');
+  }
+  if (rpsBotHandEl) {
+    rpsBotHandEl.textContent = '🤖';
+    rpsBotHandEl.classList.remove('shake');
+  }
+  if (rpsPlayerChoiceLabel) rpsPlayerChoiceLabel.textContent = 'Kamu';
+  if (rpsBotChoiceLabel) rpsBotChoiceLabel.textContent = 'Izul';
+  if (rpsCountdownDisplay) {
+    rpsCountdownDisplay.textContent = 'Siap?';
+    rpsCountdownDisplay.classList.remove('counting');
+  }
+  if (rpsRoundLabel) rpsRoundLabel.textContent = 'Ronde 1';
+  if (rpsBtnStart) rpsBtnStart.classList.remove('hidden');
+  if (rpsBtnOpenGift) rpsBtnOpenGift.classList.add('hidden');
+  setRpsChoicesEnabled(false);
+  hideRpsPopup();
+}
+
+function openRpsModal() {
+  synth.playSparkle();
+  resetRpsMatch();
+  if (rpsModal) {
+    rpsModal.classList.remove('hidden');
+    rpsModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-scroll-locked');
+  }
+}
+
+function closeRpsModal() {
+  clearRpsTimers();
+  synth.playKeyClick();
+  if (rpsModal) {
+    rpsModal.classList.add('hidden');
+    rpsModal.setAttribute('aria-hidden', 'true');
+  }
+  document.body.classList.remove('modal-scroll-locked');
+}
+
+function startRpsRound(roundNum) {
+  clearRpsTimers();
+  rpsRound = roundNum;
+  rpsPendingChoice = null;
+  rpsPhase = 'counting';
+
+  if (rpsRoundLabel) rpsRoundLabel.textContent = `Ronde ${roundNum}`;
+  if (rpsPlayerHandEl) {
+    rpsPlayerHandEl.textContent = '🤔';
+    rpsPlayerHandEl.classList.add('shake');
+  }
+  if (rpsBotHandEl) {
+    rpsBotHandEl.textContent = '🤖';
+    rpsBotHandEl.classList.add('shake');
+  }
+  if (rpsPlayerChoiceLabel) rpsPlayerChoiceLabel.textContent = 'Pilih salah satu!';
+  if (rpsBotChoiceLabel) rpsBotChoiceLabel.textContent = 'Lawan bersiap...';
+
+  setRpsChoicesEnabled(true);
+  rpsChoiceBtns.forEach((btn) => btn.classList.remove('selected'));
+
+  let count = 3;
+  if (rpsCountdownDisplay) {
+    rpsCountdownDisplay.textContent = String(count);
+    rpsCountdownDisplay.classList.remove('counting');
+    void rpsCountdownDisplay.offsetWidth;
+    rpsCountdownDisplay.classList.add('counting');
+  }
+  synth.playKeyClick();
+
+  rpsCountdownTimer = setInterval(() => {
+    count--;
+    if (count > 0) {
+      if (rpsCountdownDisplay) {
+        rpsCountdownDisplay.textContent = String(count);
+        rpsCountdownDisplay.classList.remove('counting');
+        void rpsCountdownDisplay.offsetWidth;
+        rpsCountdownDisplay.classList.add('counting');
+      }
+      synth.playKeyClick();
+    } else {
+      clearInterval(rpsCountdownTimer);
+      rpsCountdownTimer = null;
+      if (rpsCountdownDisplay) rpsCountdownDisplay.classList.remove('counting');
+
+      if (rpsPendingChoice) {
+        resolveRpsRound(rpsPendingChoice);
+      } else {
+        rpsPhase = 'awaiting_pick';
+        if (rpsCountdownDisplay) rpsCountdownDisplay.textContent = 'Pilih!';
+      }
+    }
+  }, 850);
+}
+
+function resolveRpsRound(playerChoice) {
+  if (rpsPhase !== 'counting' && rpsPhase !== 'awaiting_pick') return;
+  rpsPhase = 'resolving';
+  clearRpsTimers();
+  setRpsChoicesEnabled(false);
+
+  if (rpsPlayerHandEl) rpsPlayerHandEl.classList.remove('shake');
+  if (rpsBotHandEl) rpsBotHandEl.classList.remove('shake');
+
+  // Aturan hasil: 2 ronde awal kalah, 3 ronde berikutnya menang
+  const isLoseRound = rpsRound <= 2;
+  const botChoice = isLoseRound
+    ? RPS_WIN_AGAINST[playerChoice]
+    : RPS_LOSE_AGAINST[playerChoice];
+
+  if (rpsPlayerHandEl) rpsPlayerHandEl.textContent = RPS_HAND_ICONS[playerChoice];
+  if (rpsBotHandEl) rpsBotHandEl.textContent = RPS_HAND_ICONS[botChoice];
+  if (rpsPlayerChoiceLabel) rpsPlayerChoiceLabel.textContent = RPS_HAND_LABELS[playerChoice];
+  if (rpsBotChoiceLabel) rpsBotChoiceLabel.textContent = RPS_HAND_LABELS[botChoice];
+
+  if (isLoseRound) {
+    rpsBotScore++;
+    if (rpsBotScoreEl) rpsBotScoreEl.textContent = String(rpsBotScore);
+    if (rpsCountdownDisplay) rpsCountdownDisplay.textContent = 'Kalah! 😜';
+    synth.playErrorBuzz();
+    const taunt = RPS_LOSE_TAUNTS[(rpsRound - 1) % RPS_LOSE_TAUNTS.length];
+    showRpsPopup(taunt, 'lose');
+
+    rpsNextRoundTimer = setTimeout(() => {
+      startRpsRound(rpsRound + 1);
+    }, 1600);
+  } else {
+    rpsPlayerScore++;
+    if (rpsPlayerScoreEl) rpsPlayerScoreEl.textContent = String(rpsPlayerScore);
+
+    if (rpsPlayerScore >= 3) {
+      hasWonRpsGame = true;
+      rpsPhase = 'won';
+      if (rpsCountdownDisplay) rpsCountdownDisplay.textContent = 'MENANG! 🏆';
+      synth.playFanfare();
+      confetti.burst(window.innerWidth / 2, window.innerHeight * 0.45, 75);
+      showRpsPopup(RPS_FINAL_WIN_TEXT, 'win');
+      if (rpsBtnOpenGift) rpsBtnOpenGift.classList.remove('hidden');
+    } else {
+      if (rpsCountdownDisplay) rpsCountdownDisplay.textContent = 'Menang! ✨';
+      synth.playSparkle();
+      const winMsg = RPS_WIN_ROUND_TEXTS[(rpsRound - 3) % RPS_WIN_ROUND_TEXTS.length];
+      showRpsPopup(winMsg, 'win');
+
+      rpsNextRoundTimer = setTimeout(() => {
+        startRpsRound(rpsRound + 1);
+      }, 1500);
+    }
+  }
+}
+
+if (rpsBtnStart) {
+  rpsBtnStart.addEventListener('click', () => {
+    rpsBtnStart.classList.add('hidden');
+    hideRpsPopup();
+    startRpsRound(1);
+  });
+}
+
+rpsChoiceBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const choice = btn.getAttribute('data-choice');
+    if (!choice) return;
+
+    if (rpsPhase === 'counting') {
+      rpsPendingChoice = choice;
+      rpsChoiceBtns.forEach((b) => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      if (rpsPlayerHandEl) rpsPlayerHandEl.textContent = RPS_HAND_ICONS[choice];
+      if (rpsPlayerChoiceLabel) rpsPlayerChoiceLabel.textContent = `${RPS_HAND_LABELS[choice]} (Siap!)`;
+      synth.playKeyClick();
+    } else if (rpsPhase === 'awaiting_pick') {
+      rpsChoiceBtns.forEach((b) => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      resolveRpsRound(choice);
+    }
+  });
+});
+
+if (rpsBtnOpenGift) {
+  rpsBtnOpenGift.addEventListener('click', () => {
+    closeRpsModal();
+    openGiftBoxModal();
+  });
+}
+
+if (btnCloseRps) {
+  btnCloseRps.addEventListener('click', closeRpsModal);
+}
 
 function openGiftBoxModal() {
   synth.playSparkle();
@@ -1024,7 +1375,13 @@ function closeGiftBoxModal() {
 }
 
 if (giftTopdownIsometric) {
-  giftTopdownIsometric.addEventListener('click', openGiftBoxModal);
+  giftTopdownIsometric.addEventListener('click', () => {
+    if (hasWonRpsGame) {
+      openGiftBoxModal();
+    } else {
+      openRpsModal();
+    }
+  });
 }
 if (btnCloseGift) {
   btnCloseGift.addEventListener('click', closeGiftBoxModal);
@@ -1042,22 +1399,22 @@ if (giftCardsModal) {
 // ===================================================================
 const MUSIC_PLAYLIST = [
   {
-    title: "Happy Birthday Acoustic",
-    artist: "Special Acoustic BGM ✨",
-    cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=200&auto=format&fit=crop&q=80",
-    src: "https://cdn.pixabay.com/download/audio/2022/05/16/audio_c1c1f7b03a.mp3?filename=happy-birthday-to-you-piano-version-13976.mp3"
+    title: "Serta Mulia",
+    artist: "Sal Priadi",
+    cover: "Sal Priadi - Serta Mulia.jpg",
+    src: "Sal Priadi - Serta Mulia.mp3"
   },
   {
-    title: "Melodi Kotak Musik Indah",
-    artist: "Sweet Chime & Music Box 🌸",
-    cover: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&auto=format&fit=crop&q=80",
-    src: "https://cdn.pixabay.com/download/audio/2022/01/18/audio_d0a13f69d2.mp3?filename=music-box-happy-birthday-11440.mp3"
+    title: "About You",
+    artist: "The 1975",
+    cover: "The 1975 - About You.jpg",
+    src: "The 1975 - About You.mp3"
   },
   {
-    title: "Joyful Birthday Celebration",
-    artist: "Acoustic Melody 🎈",
-    cover: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=200&auto=format&fit=crop&q=80",
-    src: "https://cdn.pixabay.com/download/audio/2022/11/06/audio_c0c326b484.mp3?filename=happy-birthday-126209.mp3"
+    title: "Ada titik-titik di ujung doa",
+    artist: "Sal Priadi",
+    cover: "Sal Priadi - Ada titik-titik di ujung doa.jpg",
+    src: "Sal Priadi - Ada titik-titik di ujung doa.mp3"
   }
 ];
 
@@ -1103,10 +1460,12 @@ function loadTrack(index) {
   audioPlayer.src = track.src;
   if (liquidProgressFill) liquidProgressFill.style.width = '0%';
   if (liquidCurrentTime) liquidCurrentTime.textContent = '00:00';
+  if (liquidTotalTime) liquidTotalTime.textContent = '00:00';
 }
 
 function playTrack() {
   audioPlayer.play().then(() => {
+    synth.stopBGM();
     isAudioPlaying = true;
     if (liquidPlayer) liquidPlayer.classList.add('playing');
     if (liquidBtnPlay) liquidBtnPlay.textContent = '⏸';
@@ -1262,7 +1621,15 @@ if (btnTheme) {
 const btnRelockSite = document.getElementById('btn-relock-site');
 if (btnRelockSite) {
   btnRelockSite.addEventListener('click', () => {
+    // Jika masih ada wish yang baru ditulis dan belum sempat tersimpan ke DB, simpan dulu
+    if (!currentWishesSavedToDb && pendingWishes.length > 0) {
+      archiveWishesToDatabase(pendingWishes);
+      currentWishesSavedToDb = true;
+    }
+    // Hapus status login & tampilan wish sesi web saat ini
+    // (wish sebelumnya tetap tersimpan aman di database & user harus mengisi wish baru lagi nanti)
     localStorage.removeItem('bday_unlocked');
+    localStorage.removeItem(WISH_LOCAL_STORAGE_KEY);
     document.documentElement.classList.remove('is-unlocked');
     location.reload();
   });
@@ -1336,18 +1703,12 @@ if (slotWrapper) {
 // 12. CONTINUOUS COMPLIMENT FLIPPER ("Lebih ...")
 // ==========================================
 const complimentsList = [
-  'Menawan ✨',
   'Cantik 💖',
-  'Gemes 🌸',
   'Keren 😎',
   'Bersinar 🌟',
   'Dewasa 👑',
-  'Manis 🧁',
   'Bijak 🦋',
-  'Kece 💫',
-  'Gokil 🔥',
-  'Berharga 💎',
-  'Mempesona 💐',
+  'Baik 💎',
   'Hebat 🌸'
 ];
 
