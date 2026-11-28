@@ -142,75 +142,6 @@ class SoundSynth {
       osc.stop(now + 0.65);
     });
   }
-
-  // Play gentle music-box style "Happy Birthday" melody
-  playNote(freq, duration, delay) {
-    if (!this.bgmPlaying) return;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const now = this.ctx.currentTime + delay;
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-
-    // Cute music-box bell envelope
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + duration);
-  }
-
-  startBGM() {
-    this.init();
-    this.bgmPlaying = true;
-    this.playBirthdaySongLoop();
-  }
-
-  stopBGM() {
-    this.bgmPlaying = false;
-    if (this.bgmTimeout) {
-      clearTimeout(this.bgmTimeout);
-      this.bgmTimeout = null;
-    }
-  }
-
-  playBirthdaySongLoop() {
-    if (!this.bgmPlaying) return;
-
-    // Frequencies for "Happy Birthday to You" in C Major
-    const C4 = 261.63, D4 = 293.66, E4 = 329.63, F4 = 349.23, G4 = 392.00,
-          A4 = 440.00, B4 = 493.88, C5 = 523.25, Bb4 = 466.16;
-
-    // [frequency, duration in seconds, gap before next]
-    const song = [
-      // Hap-py birth-day to you
-      [C4, 0.4, 0.35], [C4, 0.3, 0.25], [D4, 0.6, 0.55], [C4, 0.6, 0.55], [F4, 0.6, 0.55], [E4, 1.0, 0.9],
-      // Hap-py birth-day to you
-      [C4, 0.4, 0.35], [C4, 0.3, 0.25], [D4, 0.6, 0.55], [C4, 0.6, 0.55], [G4, 0.6, 0.55], [F4, 1.0, 0.9],
-      // Hap-py birth-day dear friend
-      [C4, 0.4, 0.35], [C4, 0.3, 0.25], [C5, 0.6, 0.55], [A4, 0.6, 0.55], [F4, 0.6, 0.55], [E4, 0.6, 0.55], [D4, 0.8, 0.8],
-      // Hap-py birth-day to you
-      [Bb4, 0.4, 0.35], [Bb4, 0.3, 0.25], [A4, 0.6, 0.55], [F4, 0.6, 0.55], [G4, 0.6, 0.55], [F4, 1.4, 1.6]
-    ];
-
-    let currentOffset = 0;
-    song.forEach(([freq, dur, gap]) => {
-      this.playNote(freq, dur, currentOffset);
-      currentOffset += gap;
-    });
-
-    // Schedule next loop
-    this.bgmTimeout = setTimeout(() => {
-      if (this.bgmPlaying) {
-        this.playBirthdaySongLoop();
-      }
-    }, (currentOffset + 1) * 1000);
-  }
 }
 
 const synth = new SoundSynth();
@@ -1463,25 +1394,27 @@ function loadTrack(index) {
   if (liquidTotalTime) liquidTotalTime.textContent = '00:00';
 }
 
-function playTrack() {
-  audioPlayer.play().then(() => {
-    synth.stopBGM();
-    isAudioPlaying = true;
-    if (liquidPlayer) liquidPlayer.classList.add('playing');
-    if (liquidBtnPlay) liquidBtnPlay.textContent = '⏸';
-  }).catch((err) => {
-    console.warn("Audio play error, fallback ke synthesizer:", err);
-    // Fallback jika browser block autoplay atau file audio belum ada
-    synth.startBGM();
-    isAudioPlaying = true;
-    if (liquidPlayer) liquidPlayer.classList.add('playing');
-    if (liquidBtnPlay) liquidBtnPlay.textContent = '⏸';
-  });
+function playTrack(resetToStart = false) {
+  if (resetToStart) {
+    try { audioPlayer.currentTime = 0; } catch (e) {}
+  }
+  const playPromise = audioPlayer.play();
+  if (playPromise && typeof playPromise.then === 'function') {
+    playPromise.then(() => {
+      isAudioPlaying = true;
+      if (liquidPlayer) liquidPlayer.classList.add('playing');
+      if (liquidBtnPlay) liquidBtnPlay.textContent = '⏸';
+    }).catch((err) => {
+      console.warn("Autoplay ditahan browser, menunggu sentuhan user:", err);
+      isAudioPlaying = false;
+      if (liquidPlayer) liquidPlayer.classList.remove('playing');
+      if (liquidBtnPlay) liquidBtnPlay.textContent = '▶';
+    });
+  }
 }
 
 function pauseTrack() {
   audioPlayer.pause();
-  synth.stopBGM();
   isAudioPlaying = false;
   if (liquidPlayer) liquidPlayer.classList.remove('playing');
   if (liquidBtnPlay) liquidBtnPlay.textContent = '▶';
@@ -1581,41 +1514,15 @@ if (liquidBtnNext) liquidBtnNext.addEventListener('click', (e) => { e.stopPropag
 loadTrack(0);
 
 // ==========================================
-// 10. THEME SWITCHER & RELOCK LOGIC
+// 10. PASTEL PINK THEME & RELOCK LOGIC
 // ==========================================
-const btnTheme = document.getElementById('btn-theme');
-
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem('bday_theme', theme);
-  if (btnTheme) {
-    const icon = btnTheme.querySelector('.icon');
-    const label = btnTheme.querySelector('.btn-label');
-    if (theme === 'pink') {
-      if (icon) icon.textContent = '🌸';
-      if (label) label.textContent = 'Pastel';
-      confetti.colors = ['#ff8fab', '#ffcad4', '#d8f3dc', '#ffe5ec', '#ffe600', '#c7ceea', '#ff5d8f'];
-    } else {
-      if (icon) icon.textContent = '🖤';
-      if (label) label.textContent = 'Hitam Abu';
-      confetti.colors = ['#f4f4f5', '#e4e4e7', '#d4d4d8', '#a1a1aa', '#71717a', '#ffd166', '#ffffff'];
-    }
-  }
+function applyPastelTheme() {
+  document.documentElement.setAttribute('data-theme', 'pink');
+  try { localStorage.setItem('bday_theme', 'pink'); } catch (e) {}
+  confetti.colors = ['#ff8fab', '#ffcad4', '#d8f3dc', '#ffe5ec', '#ffe600', '#c7ceea', '#ff5d8f'];
 }
 
-// Default theme: Hitam Abu
-const savedTheme = localStorage.getItem('bday_theme') || 'dark';
-applyTheme(savedTheme);
-
-if (btnTheme) {
-  btnTheme.addEventListener('click', () => {
-    synth.playSparkle();
-    const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-    const nextTheme = currentTheme === 'dark' ? 'pink' : 'dark';
-    applyTheme(nextTheme);
-    spawnBalloons(6);
-  });
-}
+applyPastelTheme();
 
 // Kunci Ulang Website
 const btnRelockSite = document.getElementById('btn-relock-site');
@@ -1749,7 +1656,7 @@ function flipNextCompliment() {
 // Terus berputar & bergerak setiap 2.2 detik
 setInterval(flipNextCompliment, 2200);
 
-// Cek status unlock agar saat refresh tidak minta sandi lagi
+// Cek status unlock agar saat refresh tidak minta sandi lagi & lagu mengulang dari awal
 function checkUnlockStatus() {
   if (localStorage.getItem('bday_unlocked') === 'true') {
     document.documentElement.classList.add('is-unlocked');
@@ -1758,14 +1665,24 @@ function checkUnlockStatus() {
       spinAgeSlot(19);
     }, 600);
 
-    // Otomatis putar musik pada sentuhan/interaksi pertama saat refresh
+    // Saat web direfresh, lagu mulai ulang dari track pertama detik 00:00 & otomatis diputar
+    loadTrack(0);
+    playTrack(true);
+
+    // Cadangan jika browser memblokir autoplay sebelum ada sentuhan pertama
     const startMusicOnFirstInteraction = () => {
+      window.removeEventListener('pointerdown', startMusicOnFirstInteraction);
+      window.removeEventListener('touchstart', startMusicOnFirstInteraction);
+      window.removeEventListener('click', startMusicOnFirstInteraction);
+      window.removeEventListener('keydown', startMusicOnFirstInteraction);
       if (!isAudioPlaying) {
-        playTrack();
+        playTrack(true);
       }
     };
-    window.addEventListener('click', startMusicOnFirstInteraction, { once: true });
-    window.addEventListener('touchstart', startMusicOnFirstInteraction, { once: true });
+    window.addEventListener('pointerdown', startMusicOnFirstInteraction, { passive: true });
+    window.addEventListener('touchstart', startMusicOnFirstInteraction, { passive: true });
+    window.addEventListener('click', startMusicOnFirstInteraction, { passive: true });
+    window.addEventListener('keydown', startMusicOnFirstInteraction, { passive: true });
   }
 }
 checkUnlockStatus();

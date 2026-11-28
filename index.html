@@ -20,13 +20,13 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 
   <script>
-    // Cek status unlock dan tema langsung saat head dimuat agar tidak kedip (zero flicker)
+    // Cek status unlock dan pastikan selalu tema Pastel Pink (tanpa mode hitam)
     (function() {
       if (localStorage.getItem('bday_unlocked') === 'true') {
         document.documentElement.classList.add('is-unlocked');
       }
-      const savedTheme = localStorage.getItem('bday_theme') || 'dark';
-      document.documentElement.setAttribute('data-theme', savedTheme);
+      document.documentElement.setAttribute('data-theme', 'pink');
+      try { localStorage.setItem('bday_theme', 'pink'); } catch (e) {}
     })();
   </script>
 </head>
@@ -47,12 +47,8 @@
     <div class="floating-star star-5">🧁</div>
   </div>
 
-  <!-- Theme & Confetti Controls Floating Pill -->
+  <!-- Confetti Controls Floating Pill -->
   <div class="floating-controls">
-    <button id="btn-theme" class="control-btn" title="Ganti Tema Warna (Hitam Abu / Pastel)">
-      <span class="icon">🖤</span>
-      <span class="btn-label">Hitam Abu</span>
-    </button>
     <button id="btn-confetti" class="control-btn" title="Hujan Confetti!">
       <span class="icon">🎉</span>
     </button>

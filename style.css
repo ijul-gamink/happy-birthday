@@ -1,68 +1,10 @@
 /* ===================================================================
    BIRTHDAY WEBSITE STYLESHEET
-   Default Theme: HITAM ABU (Dark Charcoal, Matte Black & Silver)
-   Alternative Theme: PASTEL PINK (Toggleable via button)
+   Theme: PASTEL PINK
    =================================================================== */
 
-:root {
-  /* Default: HITAM ABU (Sleek Dark Theme) */
-  --bg-gradient: linear-gradient(135deg, #0d0d10 0%, #17171c 50%, #111115 100%);
-  --bg-card: rgba(24, 24, 29, 0.92);
-  --border-card: rgba(255, 255, 255, 0.1);
-  --border-card-hover: #52525b;
-  --text-main: #f4f4f5;
-  --text-muted: #a1a1aa;
-  --highlight-color: #e4e4e7;
-  --accent-soft: #27272a;
-  --accent-mid: #3f3f46;
-  --accent-strong: #71717a;
-  --white: #ffffff;
-  
-  --shadow-card: 0 16px 36px rgba(0, 0, 0, 0.6);
-  --shadow-cute: 0 10px 25px rgba(0, 0, 0, 0.45);
-  --radius-card: 26px;
-  --radius-pill: 50px;
-  
-  --font-title: 'Fredoka', cursive, sans-serif;
-  --font-script: 'Pacifico', cursive;
-  --font-cute: 'Mali', cursive, sans-serif;
-  --font-body: 'Quicksand', sans-serif;
-
-  /* Specific Elements */
-  --btn-main-bg: linear-gradient(135deg, #3f3f46 0%, #27272a 100%);
-  --btn-main-border: #52525b;
-  --btn-main-text: #ffffff;
-  --btn-sec-bg: #1e1e24;
-  --btn-sec-border: #3f3f46;
-  --btn-sec-text: #d4d4d8;
-
-  --modal-bg: #18181b;
-  --modal-border: #3f3f46;
-  --numpad-btn-bg: #222228;
-  --numpad-btn-border: #33333b;
-  --numpad-btn-text: #f4f4f5;
-  --numpad-btn-hover: #33333f;
-
-  --pin-dot-bg: #27272a;
-  --pin-dot-border: #52525b;
-  --pin-dot-active: #e4e4e7;
-
-  --paper-bg: #1a1a20;
-  --paper-border: #27272a;
-  --paper-line: #3f3f46;
-  --paper-text: #e4e4e7;
-
-  --cake-top: linear-gradient(to right, #383840, #4a4a54, #34343c);
-  --cake-mid: linear-gradient(to right, #24242a, #2f2f36, #202026);
-  --cake-icing: #e4e4e7;
-
-  --gift-body: #202026;
-  --gift-lid: #2c2c34;
-  --gift-ribbon: #71717a;
-}
-
+:root,
 [data-theme="pink"] {
-  /* Alternative: PASTEL PINK */
   --bg-gradient: linear-gradient(135deg, #fff0f5 0%, #ffe8ed 50%, #f7e6f9 100%);
   --bg-card: rgba(255, 255, 255, 0.9);
   --border-card: rgba(255, 214, 224, 0.85);
@@ -74,10 +16,18 @@
   --accent-mid: #ffcad4;
   --accent-strong: #ff8fab;
   --white: #ffffff;
-
+  
   --shadow-card: 0 15px 35px rgba(220, 150, 180, 0.2);
   --shadow-cute: 0 10px 25px rgba(255, 143, 171, 0.25);
+  --radius-card: 26px;
+  --radius-pill: 50px;
+  
+  --font-title: 'Fredoka', cursive, sans-serif;
+  --font-script: 'Pacifico', cursive;
+  --font-cute: 'Mali', cursive, sans-serif;
+  --font-body: 'Quicksand', sans-serif;
 
+  /* Specific Elements */
   --btn-main-bg: linear-gradient(135deg, #ff8fab 0%, #ff5d8f 100%);
   --btn-main-border: transparent;
   --btn-main-text: #ffffff;
@@ -677,35 +627,27 @@ body {
 }
 
 /* Mesin Lotre Umur */
-.slot-machine-wrapper {
+.slot-machine-wrapper,
+[data-theme="pink"] .slot-machine-wrapper {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(180deg, #1f1f24 0%, #2a2a32 50%, #1a1a20 100%);
-  border: 2px solid #52525b;
+  background: linear-gradient(180deg, #fff7fa 0%, #ffe5ec 100%);
+  border: 2px solid #ff8fab;
   border-radius: 12px;
   padding: 3px 12px;
   min-width: 58px;
   height: 38px;
   cursor: pointer;
-  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 2px 4px rgba(255, 93, 143, 0.16), 0 4px 10px rgba(255, 143, 171, 0.25);
   user-select: none;
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease;
   position: relative;
 }
 
-[data-theme="pink"] .slot-machine-wrapper {
-  background: linear-gradient(180deg, #fff0f5 0%, #ffcad4 50%, #ffe5ec 100%);
-  border-color: #ff8fab;
-  box-shadow: inset 0 2px 4px rgba(255, 93, 143, 0.2), 0 4px 10px rgba(255, 143, 171, 0.25);
-}
-
-.slot-machine-wrapper:hover {
-  transform: scale(1.08) translateY(-2px);
-  border-color: #a1a1aa;
-}
-
+.slot-machine-wrapper:hover,
 [data-theme="pink"] .slot-machine-wrapper:hover {
+  transform: scale(1.08) translateY(-2px);
   border-color: #ff5d8f;
 }
 
@@ -718,17 +660,14 @@ body {
   overflow: hidden;
 }
 
-.slot-number {
+.slot-number,
+[data-theme="pink"] .slot-number {
   font-family: var(--font-title);
   font-size: 1.45rem;
   font-weight: 800;
-  color: #ffffff;
+  color: #ff4d88;
   display: inline-block;
   letter-spacing: 1px;
-}
-
-[data-theme="pink"] .slot-number {
-  color: #ffffff;
 }
 
 .slot-number.rolling {
@@ -741,15 +680,11 @@ body {
   100% { transform: translateY(2px); }
 }
 
-.slot-number.jackpot {
-  animation: jackpotPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-  color: #ffffff;
-  text-shadow: 0 0 12px rgba(255, 255, 255, 0.95);
-}
-
+.slot-number.jackpot,
 [data-theme="pink"] .slot-number.jackpot {
-  color: #ffffff;
-  text-shadow: 0 0 12px rgba(255, 255, 255, 0.95);
+  animation: jackpotPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  color: #ff4d88;
+  text-shadow: 0 1px 8px rgba(255, 77, 136, 0.25);
 }
 
 @keyframes jackpotPop {
