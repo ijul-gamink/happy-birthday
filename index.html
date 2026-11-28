@@ -13,9 +13,11 @@
   
   <link rel="stylesheet" href="style.css">
   
-  <!-- Firebase SDK (Compat v10 for Realtime Database / Firestore) -->
+  <!-- Firebase SDK (Compat v10: App, Analytics, Firestore & Realtime Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 
   <script>
     // Cek status unlock dan tema langsung saat head dimuat agar tidak kedip (zero flicker)
@@ -131,7 +133,7 @@
         <span class="name-highlight recipient-name">Sena</span> <span class="heart-beat"></span>
       </h1>
       <p class="hero-desc">
-        Semoga hari harimu penuh kebahagiaan, sehat selalu, dan semua impianmu terkabul satu per satu. Aamiin... 🍰✨
+        Semoga hari harimu penuh kebahagiaan, sehat selalu, dan semua impianmu terkabul satu per satu. Aamiin... ✨
       </p>
 
       <div class="age-pill">
@@ -144,7 +146,7 @@
         </div>
         <span>Tahun Lebih</span>
         <div class="compliment-flipper-container">
-          <span class="compliment-word slide-in" id="live-compliment">Menawan ✨</span>
+          <span class="compliment-word slide-in" id="live-compliment"></span>
         </div>
       </div>
     </header>
@@ -212,7 +214,7 @@
       <div class="section-header">
         <span class="section-emoji">💌</span>
         <h2 class="section-title">Surat Ucapan</h2>
-        <p class="section-sub">Ada sepucuk surat untukmu, hehe.</p>
+        <p class="section-sub">Ada sepucuk surat untukmu.</p>
       </div>
 
       <div class="envelope-area">
@@ -355,8 +357,8 @@
         🐰 <span class="bubble">Happy Birthday!</span>
       </div>
       <p class="copyright">
-        Dibuat dengan segenap cinta, tawa & baris kode khusus untuk 
-        <strong class="recipient-name">my fav person</strong> 💖
+        Dibuat dengan segenap seganjil, hehe & line code khusus untuk 
+        <strong class="recipient-name">Kamu</strong> 💖
       </p>
       <div class="footer-relock-container">
         <button id="btn-relock-site" class="footer-relock-btn" title="Kunci kembali website untuk mencoba sandi">
@@ -393,16 +395,38 @@
 
           <div class="letter-text-body">
             <p>
-              OMAKKK ulang tahun dia, HAPPY BIRTHDAYY SENAA, udah 19 tahun aja nihh, tahun depan 20 tahun jadi onty onty wwkwkwkwk, jas kiding.
+              OMMAKKK ulang tahun dia, HAPPY BIRTHDAYY SENAA, udah 19 tahun aja nihh, umur belasan terakhir. Tahun depan 20 tahun jadi onty onty wwkwkwkwk. Jas kiding.
             </p>
             <p>
-              Semoga di 19 tahun ini semua impian dan cita citamu cepat tercapai, AAMIIN. 
+              Semoga di 19 tahun ini rezekinya makin lancar, sehat selalu, impian dan apa yang kamu harapkan cepat terkabul.. AAMIIN.
             </p>
             <p>
-              Lorem ipsum dolor sit amet.
+              Keknya yang awalan aku kek bercanda ya?, WAITT IJIN TAMPILL😏
             </p>
             <p>
-              Lorem Lorem Lorem Lorem.
+              Jutaan kali bumi berotasi, di setiap hari yang dilalui, tanggal ini selalu punya tempat special  karena di tanggal ini semesta memutuskan untuk menghadirkanmu. 
+            </p>
+            <p>
+              Jika kamu adalah sebuah novel sungguh aku tidak ingin membaca terlalu cepat, bahkan jika dibeberapa bab berisi cerita yang tidak menyenangkan. Mengenalmu adalah bab terindah di novel tersebut.
+            </p>
+            <p>
+              Di hari ulang tahunmu, aku berdoa agar tawa selalu menjadi bahasa yang paling sering singgah di bibirmu,
+              Semoga segala rencana yang selama ini baru sempat kau tulis di kepala, satu per satu menemukan jalannya untuk menjadi nyata.
+            </p>
+            <P>
+              Selamat bertambah usia, semoga tahun ini menjadi bab yang jauh lebih baik dan membahagiakan untukmu.
+            </P>
+            <p>
+              "Jangan terlalu di puitis puitiskan zul.."
+            </p>
+            <p>
+              Sebenernya mau ku kasih fitur voice note, biar serasa aku beneran ngucapin kek di film film gitu sie, tapi abis record aku cek suaraku anehh, awokwir. Akhirnya gajadi deh..
+            </p>
+            <p>
+              Ada ada aja ya ideku ini
+            </p>
+            <p>
+              Maaf ya kalau ada kata kata yang kurang pas dan terkesan terlalu panjang lebar atau malah membuatmu ilfeel (kayaknya banyak deh)😓. Makasih..
             </p>
           </div>
 
@@ -426,8 +450,8 @@
       <div class="gift-cards-scrollable" id="gift-cards-scrollable">
         <div class="gift-modal-title-box">
           <span class="gift-modal-sparkle">🎉</span>
-          <h3>Dua Kartu Hadiah Spesial</h3>
-          <p>Hadiah manis yang disiapkan dari lubuk hati terdalam ✨</p>
+          <h3>Dua Hadiah Spesial</h3>
+          <p>Just for you....</p>
         </div>
 
         <div class="gift-cards-row">
@@ -449,7 +473,7 @@
             <div class="gift-card-content">
               <h4 class="card-gift-title">HMNS - Philea</h4>
               <p class="card-gift-note">
-                Kamu pernah bilang mau beli parfum ini, jadinya aku beli ini aja buat kadomu, terus pas kemaren kamu bilang udah beli dan ternyata kamu mau coba yang eon dan kebetulannya paketnya udah dateng, yaa gapapa sie. buat stok, hehe...
+                Kamu pernah bilang mau parfum ini, jadinya aku beli ini aja buat kadomu (kirain kamu belum beli), terus pas kemaren kamu bilang udah beli dan ternyata kamu mau coba yang eon dan kebetulannya paketnya udah dateng, yaa gapapa sie. buat stok, hehe...
               </p>
             </div>
           </div>
@@ -500,7 +524,7 @@
             <span class="rps-badge">🎁 Eits, Tunggu dulu, ksabar...</span>
             <h3 class="rps-title">✌️ Kertas, Batu, Gunting</h3>
             <p class="rps-rule-text" id="rps-rule-text">
-            <strong>Main ini duluu, </strong>Kalo kamu menang lawan aku kamu dapet kadonya, hehe 🏆
+            <strong>Main ini duluu, </strong>Kalo kamu menang lawan aku kamu dapet kadonya, hahay 🏆
             </p>
           </div>
 
@@ -520,7 +544,7 @@
 
           <div class="rps-arena">
             <div class="rps-hand-slot">
-              <span class="rps-hand-emoji" id="rps-player-hand">🤔</span>
+              <span class="rps-hand-emoji" id="rps-player-hand">👧🏻</span>
               <span class="rps-hand-name" id="rps-player-choice-label">Kamu</span>
             </div>
 
@@ -530,7 +554,7 @@
             </div>
 
             <div class="rps-hand-slot">
-              <span class="rps-hand-emoji" id="rps-bot-hand">🤖</span>
+              <span class="rps-hand-emoji" id="rps-bot-hand">👦🏻</span>
               <span class="rps-hand-name" id="rps-bot-choice-label">Izul</span>
             </div>
           </div>

@@ -376,9 +376,9 @@ let currentPasscode = '';
 
 // [EDIT TEKS POPUP SANDI SALAH (1x, 2x, 3x) DI SINI]
 const PASSCODE_WRONG_MESSAGES = [
-  '🥺 Oops! Sandi salah nih, coba tebak lagi yaa! 💖',
-  '😜 Masih salah tuh! Masa lupa sama tanggal lahir sendiri? Ayo ingat-ingat!',
-  '🤭 Wlee salah lagi! Clue: 8 angka tanggal-bulan-tahun lahirmu yaa ✨'
+  '🥺 Oops! Sandi salah nih, coba tebak lagi yaa!',
+  '😜 WKWKWKKWK.. Salah lagi ku kasih clue nih',
+  '🤭 Yeuhh salah lagi.. Clue tanggal, bulan, tahun. Yakali salah..'
 ];
 let wrongPasscodeCount = 0;
 
@@ -485,7 +485,7 @@ document.querySelectorAll('.numpad-btn').forEach(btn => {
 // Unlock button click
 btnUnlock.addEventListener('click', () => {
   if (currentPasscode.length === 0) {
-    passcodeError.textContent = 'Silakan masukkan 8 digit sandi rahasia dulu ya! 💖';
+    passcodeError.textContent = 'Silakan masukkan 8 digit sandi dulu ya...';
     passcodeError.classList.remove('hidden');
     synth.playErrorBuzz();
     return;
@@ -601,7 +601,7 @@ const CANDLE_TAP_TARGET = 11; // Jumlah tap agar lilin padam
 const CANDLE_HINT_INITIAL = 'tap lilin untuk tiup';
 const CANDLE_HINT_TAPPING = 'tap tap yang kencengg';
 const CANDLE_STATUS_LIT = '🔥 Lilin sedang menyala terang...';
-const CANDLE_STATUS_BLOWN = '✨ Make a wish berhasil! Harapan manismu akan segera terkabul! 💖✨';
+const CANDLE_STATUS_BLOWN = 'Horreee Happy Birthday Senn';
 
 const flames = [
   document.getElementById('flame-1'),
@@ -1143,11 +1143,11 @@ function resetRpsMatch() {
   if (rpsPlayerScoreEl) rpsPlayerScoreEl.textContent = '0';
   if (rpsBotScoreEl) rpsBotScoreEl.textContent = '0';
   if (rpsPlayerHandEl) {
-    rpsPlayerHandEl.textContent = '🤔';
+    rpsPlayerHandEl.textContent = '👧🏻';
     rpsPlayerHandEl.classList.remove('shake');
   }
   if (rpsBotHandEl) {
-    rpsBotHandEl.textContent = '🤖';
+    rpsBotHandEl.textContent = '👦🏻';
     rpsBotHandEl.classList.remove('shake');
   }
   if (rpsPlayerChoiceLabel) rpsPlayerChoiceLabel.textContent = 'Kamu';
@@ -1191,11 +1191,11 @@ function startRpsRound(roundNum) {
 
   if (rpsRoundLabel) rpsRoundLabel.textContent = `Ronde ${roundNum}`;
   if (rpsPlayerHandEl) {
-    rpsPlayerHandEl.textContent = '🤔';
+    rpsPlayerHandEl.textContent = '👧🏻';
     rpsPlayerHandEl.classList.add('shake');
   }
   if (rpsBotHandEl) {
-    rpsBotHandEl.textContent = '🤖';
+    rpsBotHandEl.textContent = '👦🏻';
     rpsBotHandEl.classList.add('shake');
   }
   if (rpsPlayerChoiceLabel) rpsPlayerChoiceLabel.textContent = 'Pilih salah satu!';
