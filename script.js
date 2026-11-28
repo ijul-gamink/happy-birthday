@@ -358,8 +358,8 @@ function handleClear() {
 function verifyPasscode() {
   if (currentPasscode === CORRECT_PASSCODE) {
     wrongPasscodeCount = 0;
-    // SUCCESS! Simpan status unlock di sessionStorage (refresh tetap terbuka, masuk tab/kunjungan baru minta sandi lagi)
-    sessionStorage.setItem('bday_unlocked', 'true');
+    // SUCCESS! Simpan status unlock di localStorage (refresh tidak minta sandi lagi; hapus histori/kunci ulang baru minta lagi)
+    localStorage.setItem('bday_unlocked', 'true');
     document.documentElement.classList.add('is-unlocked');
     
     passcodeError.classList.add('hidden');
@@ -1535,8 +1535,7 @@ if (btnRelockSite) {
     }
     // Hapus status login & tampilan wish sesi web saat ini
     // (wish sebelumnya tetap tersimpan aman di database & user harus mengisi wish baru lagi nanti)
-    sessionStorage.removeItem('bday_unlocked');
-    try { localStorage.removeItem('bday_unlocked'); } catch (e) {}
+    localStorage.removeItem('bday_unlocked');
     localStorage.removeItem(WISH_LOCAL_STORAGE_KEY);
     document.documentElement.classList.remove('is-unlocked');
     location.reload();
@@ -1657,9 +1656,9 @@ function flipNextCompliment() {
 // Terus berputar & bergerak setiap 2.2 detik
 setInterval(flipNextCompliment, 2200);
 
-// Cek status unlock sesi agar saat refresh di tab yang sama tidak minta sandi lagi & lagu mengulang dari awal
+// Cek status unlock agar saat refresh tidak minta sandi lagi & lagu mengulang dari awal
 function checkUnlockStatus() {
-  if (sessionStorage.getItem('bday_unlocked') === 'true') {
+  if (localStorage.getItem('bday_unlocked') === 'true') {
     document.documentElement.classList.add('is-unlocked');
     passcodeModal.classList.remove('active');
     setTimeout(() => {
