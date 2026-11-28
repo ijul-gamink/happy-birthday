@@ -20,9 +20,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 
   <script>
-    // Cek status unlock dan pastikan selalu tema Pastel Pink (tanpa mode hitam)
+    // Cek status unlock sesi (tab baru / masuk web lagi selalu minta sandi; refresh di tab yang sama tetap terbuka)
     (function() {
-      if (localStorage.getItem('bday_unlocked') === 'true') {
+      try { localStorage.removeItem('bday_unlocked'); } catch (e) {}
+      if (sessionStorage.getItem('bday_unlocked') === 'true') {
         document.documentElement.classList.add('is-unlocked');
       }
       document.documentElement.setAttribute('data-theme', 'pink');
