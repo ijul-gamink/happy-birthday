@@ -675,28 +675,40 @@ if (letterModal) {
 // 8. FIREBASE DATABASE & PECAHKAN BALON HARAPAN! (5 HARAPAN WAJIB)
 // ===================================================================
 const firebaseConfig = {
-  apiKey: "AIzaSyDummyKey-hbds-first-project",
+  apiKey: "AIzaSyCYvK-oZAyofWquUWvYtfB2gFhzRU8KnZM",
   authDomain: "hbds-first-project.firebaseapp.com",
+  databaseURL: "https://hbds-first-project-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "hbds-first-project",
-  storageBucket: "hbds-first-project.appspot.com",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:hbdsfirstproject"
+  storageBucket: "hbds-first-project.firebasestorage.app",
+  messagingSenderId: "593191349326",
+  appId: "1:593191349326:web:49ff694fda3a1ed17b671f",
+  measurementId: "G-1WBKC476W7"
 };
 
-let firestoreDb = null;
+let realtimeDb = null;
+let firebaseAnalytics = null;
 const WISH_LOCAL_STORAGE_KEY = 'bday_5_wishes_database';
 const WISH_ARCHIVE_STORAGE_KEY = 'bday_wishes_archive_history';
 
-// Inisialisasi Firebase Firestore jika library tersedia
+// Inisialisasi Firebase (Analytics & Realtime Database)
 try {
   if (typeof firebase !== 'undefined' && firebase.initializeApp) {
     if (!firebase.apps || !firebase.apps.length) {
       firebase.initializeApp(firebaseConfig);
     }
-    firestoreDb = firebase.firestore();
+    if (typeof firebase.database === 'function') {
+      realtimeDb = firebase.database();
+    }
+    if (typeof firebase.analytics === 'function') {
+      try {
+        firebaseAnalytics = firebase.analytics();
+      } catch (e) {
+        console.info("Analytics notice:", e);
+      }
+    }
   }
 } catch (err) {
-  console.info("Info: Firebase SDK siap digunakan.");
+  console.info("Info: Firebase SDK siap digunakan.", err);
 }
 
 function getStoredWishes() {
@@ -730,15 +742,24 @@ function archiveWishesToDatabase(wishesList) {
     localStorage.setItem(WISH_ARCHIVE_STORAGE_KEY, JSON.stringify(prevList));
   } catch (e) {}
 
-  // Kirim ke Firebase Firestore secara asynchronous di background
-  if (firestoreDb) {
+  // Kirim ke Firebase Realtime Database secara asynchronous di background
+  if (realtimeDb) {
     try {
-      firestoreDb.collection('wishes_sessions').add(entry).catch(err => {
-        console.warn("Firestore notice:", err);
+      realtimeDb.ref('wishes_sessions').push(entry).catch(err => {
+        console.warn("Realtime DB notice:", err);
       });
     } catch (e) {
-      console.warn("Firestore notice:", e);
+      console.warn("Realtime DB notice:", e);
     }
+  } else {
+    // Cadangan via REST API Realtime Database jika SDK belum siap
+    try {
+      fetch(`${firebaseConfig.databaseURL}/wishes_sessions.json`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry)
+      }).catch(() => {});
+    } catch (e) {}
   }
 }
 
